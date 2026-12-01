@@ -1,7 +1,9 @@
 package dev.emi.emi.bom;
 
+import java.util.List;
 import java.util.Map;
 
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 
 import dev.emi.emi.api.recipe.EmiPlayerInventory;
@@ -10,27 +12,55 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 
 public class MaterialTree {
-	public MaterialNode goal;
+	public List<MaterialNode> goals = Lists.newArrayList();
 	public TreeCost cost = new TreeCost();
 	public Map<EmiIngredient, EmiRecipe> resolutions = Maps.newHashMap();
 	public Map<EmiIngredient, String> missingResolutions = Maps.newHashMap();
-	public long batches = 1;
 	public boolean craftingMode;
 	public double viewX, viewY;
 	public int zoom;
 	public boolean hasView;
 	public Map<String, FoldState> foldStates = Maps.newHashMap();
+	// Bumped whenever the goals change so open screens can notice
+	public int revision;
+
+	public MaterialTree() {
+	}
 
 	public MaterialTree(EmiRecipe recipe) {
 		this(recipe, recipe.getOutputs().get(0));
 	}
 
 	public MaterialTree(EmiRecipe recipe, EmiStack output) {
-		goal = new MaterialNode(output);
+		addGoal(recipe, output);
+	}
+
+	public MaterialNode primaryGoal() {
+		return goals.isEmpty() ? null : goals.get(0);
+	}
+
+	public MaterialNode addGoal(EmiRecipe recipe, EmiStack output) {
+		MaterialNode goal = new MaterialNode(output);
 		if (recipe != null) {
 			goal.defineRecipe(recipe);
 			resolutions.put(goal.ingredient, recipe);
 		}
+		goals.add(goal);
+		recalculate();
+		return goal;
+	}
+
+	public MaterialNode getGoal(EmiIngredient ingredient) {
+		for (MaterialNode goal : goals) {
+			if (goal.ingredient.equals(ingredient)) {
+				return goal;
+			}
+		}
+		return null;
+	}
+
+	public void removeGoal(MaterialNode goal) {
+		goals.remove(goal);
 		recalculate();
 	}
 
@@ -48,30 +78,47 @@ public class MaterialTree {
 	public void addResolution(EmiIngredient ingredient, EmiRecipe recipe) {
 		missingResolutions.remove(ingredient);
 		resolutions.put(ingredient, recipe);
-		if (ingredient.equals(goal.ingredient)) {
-			goal.recipe = recipe;
-			goal.children = null;
-			if (recipe != null) {
-				goal.defineRecipe(recipe);
+		for (MaterialNode goal : goals) {
+			if (ingredient.equals(goal.ingredient)) {
+				goal.recipe = recipe;
+				goal.children = null;
+				if (recipe != null) {
+					goal.defineRecipe(recipe);
+				}
+				goal.amount = ingredient.getAmount();
 			}
-			goal.amount = ingredient.getAmount();
 		}
 		recalculate();
 	}
 
 	public void recalculate() {
-		captureFoldStates(goal, "");
-		goal.recalculate(this);
-		restoreFoldStates(goal, "");
+		revision++;
+		foldStates.clear();
+		for (int i = 0; i < goals.size(); i++) {
+			captureFoldStates(goals.get(i), Integer.toString(i));
+		}
+		for (MaterialNode goal : goals) {
+			goal.recalculate(this);
+		}
+		for (int i = 0; i < goals.size(); i++) {
+			restoreFoldStates(goals.get(i), Integer.toString(i));
+		}
 	}
 
 	public void recalculateFromSavedState() {
-		goal.recalculate(this);
-		restoreFoldStates(goal, "");
+		for (MaterialNode goal : goals) {
+			goal.recalculate(this);
+		}
+		for (int i = 0; i < goals.size(); i++) {
+			restoreFoldStates(goals.get(i), Integer.toString(i));
+		}
 	}
 
 	public void saveFoldStates() {
-		captureFoldStates(goal, "");
+		foldStates.clear();
+		for (int i = 0; i < goals.size(); i++) {
+			captureFoldStates(goals.get(i), Integer.toString(i));
+		}
 	}
 
 	private void captureFoldStates(MaterialNode node, String path) {
@@ -96,10 +143,10 @@ public class MaterialTree {
 	}
 
 	public void calculateProgress(EmiPlayerInventory inventory) {
-		cost.calculateProgress(goal, batches, inventory);
+		cost.calculateProgress(goals, inventory);
 	}
 
 	public void calculateCost() {
-		cost.calculate(goal, batches);
+		cost.calculate(goals);
 	}
 }

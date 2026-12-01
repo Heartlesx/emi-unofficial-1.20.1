@@ -15,6 +15,7 @@ import dev.emi.emi.config.EmiConfig;
 import dev.emi.emi.registry.EmiRecipeFiller;
 import dev.emi.emi.registry.EmiRecipes;
 import dev.emi.emi.runtime.EmiLog;
+import dev.emi.emi.widget.RecipeAddToTreeButtonWidget;
 import dev.emi.emi.widget.RecipeDefaultButtonWidget;
 import dev.emi.emi.widget.RecipeScreenshotButtonWidget;
 import dev.emi.emi.widget.RecipeTreeButtonWidget;
@@ -41,6 +42,7 @@ public class RecipeDisplay {
 		if (recipe.supportsRecipeTree()) {
 			if (EmiConfig.recipeTreeButton) {
 				rightButtons.add(ButtonType.TREE);
+				rightButtons.add(ButtonType.ADD);
 			}
 			if (EmiConfig.recipeDefaultButton) {
 				rightButtons.add(ButtonType.DEFAULT);
@@ -117,6 +119,7 @@ public class RecipeDisplay {
 				widgets.add(switch (type) {
 					case FILL -> new RecipeFillButtonWidget(bx, by, recipe);
 					case TREE -> new RecipeTreeButtonWidget(bx, by, recipe);
+					case ADD -> new RecipeAddToTreeButtonWidget(bx, by, recipe);
 					case DEFAULT -> new RecipeDefaultButtonWidget(bx, by, recipe);
 					case SCREENSHOT -> new RecipeScreenshotButtonWidget(bx, by, recipe);
 				});
@@ -146,6 +149,7 @@ public class RecipeDisplay {
 	private static enum ButtonType {
 		FILL,
 		TREE,
+		ADD,
 		DEFAULT,
 		SCREENSHOT
 	}

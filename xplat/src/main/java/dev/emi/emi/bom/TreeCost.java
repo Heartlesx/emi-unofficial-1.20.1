@@ -17,24 +17,29 @@ public class TreeCost {
 	public Map<EmiStack, FlatMaterialCost> remainders = Maps.newHashMap();
 	public Map<EmiStack, ChanceMaterialCost> chanceRemainders = Maps.newHashMap();
 
-	public void calculate(MaterialNode node, long batches) {
-		costs.clear();
-		chanceCosts.clear();
-		remainders.clear();
-		chanceRemainders.clear();
-		calculateCost(node, batches * node.amount, ChanceState.DEFAULT, false);
+	public void calculate(List<MaterialNode> goals) {
+		clear();
+		for (MaterialNode goal : goals) {
+			calculateCost(goal, goal.batches * goal.amount, ChanceState.DEFAULT, false);
+		}
 	}
 
-	public void calculateProgress(MaterialNode node, long batches, EmiPlayerInventory inventory) {
-		costs.clear();
-		chanceCosts.clear();
-		remainders.clear();
-		chanceRemainders.clear();
+	public void calculateProgress(List<MaterialNode> goals, EmiPlayerInventory inventory) {
+		clear();
 		for (EmiStack stack : inventory.inventory.values()) {
 			stack = stack.copy();
 			remainders.put(stack, new FlatMaterialCost(stack, stack.getAmount()));
 		}
-		calculateCost(node, batches * node.amount, ChanceState.DEFAULT, true);
+		for (MaterialNode goal : goals) {
+			calculateCost(goal, goal.batches * goal.amount, ChanceState.DEFAULT, true);
+		}
+	}
+
+	private void clear() {
+		costs.clear();
+		chanceCosts.clear();
+		remainders.clear();
+		chanceRemainders.clear();
 	}
 
 	private void addCost(EmiIngredient stack, long amount, long minBatch, ChanceState chance) {

@@ -17,6 +17,8 @@ public class MaterialNode {
 	public @Nullable List<MaterialNode> children;
 	public float consumeChance = 1, produceChance = 1;
 	public long amount = 1;
+	// Only meaningful on a tree's root nodes, how many times this goal is made
+	public long batches = 1;
 	public long divisor = 1;
 	public long remainderAmount = 0;
 	public boolean catalyst = false;

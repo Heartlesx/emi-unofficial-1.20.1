@@ -75,7 +75,8 @@ public class BoMScreen extends Screen {
 	private static final Identifier VANILLA_WIDGETS = EmiPort.id("minecraft", "textures/gui/widgets.png");
 	private static StackBatcher batcher = new StackBatcher();
 	private static int zoom = 0;
-	private Bounds batches = new Bounds(-24, -50, 48, 26);
+	private List<GoalDisplay> goals = Lists.newArrayList();
+	private int lastRevision = -1;
 	private Bounds mode = new Bounds(-24, -50, 16, 16);
 	private Bounds help = new Bounds(0, 0, 16, 16);
 	private double offX, offY;
@@ -133,21 +134,49 @@ public class BoMScreen extends Screen {
 
 	public void recalculateTree() {
 		help = new Bounds(width - 18, height - 18, 16, 16);
-		if (BoM.tree != null) {
-			TreeVolume volume = addNewNodes(BoM.tree.goal, BoM.tree.batches, 1, 0, ChanceState.DEFAULT);
-			nodes = volume.nodes;
-			int horizontalOffset = (volume.getMaxRight() + volume.getMinLeft()) / 2;
-			for (Node node : volume.nodes) {
-				node.x -= horizontalOffset;
+		goals.clear();
+		lastRevision = BoM.tree == null ? -1 : BoM.tree.revision;
+		if (BoM.tree != null && !BoM.tree.goals.isEmpty()) {
+			List<TreeVolume> volumes = Lists.newArrayList();
+			int widest = 0;
+			int tallest = 0;
+			for (MaterialNode goal : BoM.tree.goals) {
+				TreeVolume volume = addNewNodes(goal, goal.batches, 1, 0, ChanceState.DEFAULT);
+				volumes.add(volume);
+				widest = Math.max(widest, volume.getMaxRight() - volume.getMinLeft());
+				tallest = Math.max(tallest, getNodeHeight(goal));
 			}
-			if (!volume.nodes.isEmpty()) {
-				Node node = volume.nodes.get(0);
-				int width = textRenderer.getWidth("x" + BoM.tree.batches);
-				batches = new Bounds(node.x + node.width / 2 + 6, node.y - 10, width + 12, 22);
+			int columnWidth = widest + NODE_HORIZONTAL_SPACING * 6;
+			nodes = Lists.newArrayList();
+			int left = Integer.MAX_VALUE;
+			int right = Integer.MIN_VALUE;
+			for (int i = 0; i < volumes.size(); i++) {
+				TreeVolume volume = volumes.get(i);
+				int shift = i * columnWidth - (volume.getMaxRight() + volume.getMinLeft()) / 2;
+				left = Math.min(left, volume.getMinLeft() + shift);
+				right = Math.max(right, volume.getMaxRight() + shift);
+				for (Node node : volume.nodes) {
+					node.x += shift;
+					nodes.add(node);
+				}
+			}
+			int center = (left + right) / 2;
+			for (Node node : nodes) {
+				node.x -= center;
+			}
+			for (int i = 0; i < volumes.size(); i++) {
+				Node root = volumes.get(i).nodes.get(0);
+				MaterialNode goal = BoM.tree.goals.get(i);
+				int width = textRenderer.getWidth("x" + goal.batches);
+				Bounds batch = new Bounds(root.x + root.width / 2 + 6, root.y - 10, width + 12, 22);
+				Bounds remove = BoM.tree.goals.size() > 1
+					? new Bounds(batch.x() + batch.width() - 6, batch.y() + 3, 12, 18)
+					: null;
+				goals.add(new GoalDisplay(goal, batch, remove));
 			}
 
-			nodeWidth = volume.getMaxRight() - volume.getMinLeft();
-			nodeHeight = getNodeHeight(BoM.tree.goal);
+			nodeWidth = right - left;
+			nodeHeight = tallest;
 			playerInv = EmiPlayerInventory.of(client.player);
 			BoM.tree.calculateProgress(playerInv);
 			Map<EmiIngredient, FlatMaterialCost> progressCosts = BoM.tree.cost.costs.values().stream()
@@ -244,6 +273,9 @@ public class BoMScreen extends Screen {
 	public void render(DrawContext raw, int mouseX, int mouseY, float delta) {
 		EmiDrawContext context = EmiDrawContext.wrap(raw);
 		this.renderBackgroundTexture(context.raw());
+		if (BoM.tree != null && BoM.tree.revision != lastRevision) {
+			recalculateTree();
+		}
 		lastMouseX = mouseX;
 		lastMouseY = mouseY;
 		float scale = getScale();
@@ -280,12 +312,17 @@ public class BoMScreen extends Screen {
 			for (Node node : nodes) {
 				node.render(context, mx, my, delta);
 			}
-			int color = -1;
-			if (batches.contains(mx, my)) {
-				color = 0xff8099ff;
+			for (GoalDisplay display : goals) {
+				int color = display.batch.contains(mx, my) ? 0xff8099ff : -1;
+				context.drawTextWithShadow(EmiPort.literal("x" + display.goal.batches),
+						display.batch.x() + 6, display.batch.y() + display.batch.height() / 2 - 4, color);
+				if (display.remove != null) {
+					int removeColor = display.remove.contains(mx, my) ? 0xFFFF6B6B : 0xFF9A9A9A;
+					Text remove = EmiPort.literal("×");
+					context.drawTextWithShadow(remove, display.remove.x() + (display.remove.width() - textRenderer.getWidth(remove)) / 2,
+						display.remove.y() + 4, removeColor);
+				}
 			}
-			context.drawTextWithShadow(EmiPort.literal("x" + BoM.tree.batches),
-					batches.x() + 6, batches.y() + batches.height() / 2 - 4, color);
 
 			if (mode.contains(mx, my)) {
 				context.setColor(0.5f, 0.6f, 1f, 1f);
@@ -313,19 +350,25 @@ public class BoMScreen extends Screen {
 
 		int treeIndex = getTreeListIndex(mouseX, mouseY);
 		Hover hover = getHoveredStack(mouseX, mouseY);
+		GoalDisplay hoveredGoal = getHoveredGoal(mx, my);
 		if (treeIndex >= 0 && mouseX >= TREE_LIST_X + TREE_LIST_WIDTH - 20) {
 			EmiRenderHelper.drawTooltip(this, context,
 				List.of(EmiTooltipComponents.of(EmiPort.translatable("emi.bom.delete_tree"))), mouseX, mouseY);
 		} else if (hover != null) {
 			hover.drawTooltip(this, context, mouseX, mouseY);
-		} else if (BoM.tree != null && batches.contains(mx, my)) {
+		} else if (BoM.tree != null && hoveredGoal != null && hoveredGoal.remove != null
+			&& hoveredGoal.remove.contains(mx, my)) {
+			EmiRenderHelper.drawTooltip(this, context,
+				List.of(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.bom.remove_goal"))), mouseX, mouseY);
+		} else if (BoM.tree != null && hoveredGoal != null && hoveredGoal.batch.contains(mx, my)) {
 			List<TooltipComponent> list = Lists.newArrayList();
-			list.addAll(EmiTooltip.splitTranslate("tooltip.emi.bom.batch_size", BoM.tree.batches));
+			list.addAll(EmiTooltip.splitTranslate("tooltip.emi.bom.batch_size", hoveredGoal.goal.batches));
 			list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.bom.batch_size.ideal", EmiBind.LEFT_CLICK.getBindText())));
 			EmiRenderHelper.drawTooltip(this, context, list, mouseX, mouseY);
 		} else if (BoM.tree != null && mode.contains(mx, my)) {
 			String key = BoM.craftingMode ? "tooltip.emi.bom.mode.craft" : "tooltip.emi.bom.mode.view";
-			List<TooltipComponent> list = EmiTooltip.splitTranslate(key, BoM.tree.batches);
+			MaterialNode primary = BoM.tree.primaryGoal();
+			List<TooltipComponent> list = EmiTooltip.splitTranslate(key, primary == null ? 1 : primary.batches);
 			EmiRenderHelper.drawTooltip(this, context, list, mouseX, mouseY);
 		} else if (help.contains(mouseX, mouseY)) {
 		List<TooltipComponent> list =  EmiTooltip.splitTranslate("tooltip.emi.bom.help");
@@ -353,9 +396,11 @@ public class BoMScreen extends Screen {
 			int deleteX = TREE_LIST_X + buttonWidth;
 			context.raw().drawNineSlicedTexture(VANILLA_WIDGETS, deleteX, y, TREE_DELETE_WIDTH, TREE_ROW_HEIGHT,
 				20, 4, 200, 20, 0, 66);
-			EmiStack goal = plan.goal.ingredient.getEmiStacks().get(0);
+			EmiStack goal = plan.primaryGoal().ingredient.getEmiStacks().get(0);
 			goal.render(context.raw(), TREE_LIST_X + 3, y + 2, 0, EmiIngredient.RENDER_ICON);
-			String name = textRenderer.trimToWidth(goal.getName().getString(), buttonWidth - 30);
+			String suffix = plan.goals.size() > 1 ? " +" + (plan.goals.size() - 1) : "";
+			String name = textRenderer.trimToWidth(goal.getName().getString(),
+				buttonWidth - 30 - textRenderer.getWidth(suffix)) + suffix;
 			context.drawTextWithShadow(EmiPort.literal(name), TREE_LIST_X + 22, y + 6, 0xFFFFFFFF);
 			Text delete = EmiPort.literal("x");
 			context.drawTextWithShadow(delete, deleteX + (TREE_DELETE_WIDTH - textRenderer.getWidth(delete)) / 2,
@@ -368,6 +413,75 @@ public class BoMScreen extends Screen {
 		int row = ((int) mouseY - TREE_LIST_Y - 10) / TREE_ROW_HEIGHT;
 		if (row < 0 || row >= Math.min(TREE_LIST_ROWS, BoM.trees.size())) return -1;
 		return row;
+	}
+
+	private GoalDisplay getHoveredGoal(int mx, int my) {
+		for (GoalDisplay display : goals) {
+			if (display.batch.contains(mx, my) || (display.remove != null && display.remove.contains(mx, my))) {
+				return display;
+			}
+		}
+		return null;
+	}
+
+	private boolean handleGoalClick(int mx, int my) {
+		GoalDisplay display = getHoveredGoal(mx, my);
+		if (display == null) {
+			return false;
+		}
+		if (display.remove != null && display.remove.contains(mx, my)) {
+			MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+			removeGoal(display.goal);
+			return true;
+		}
+		long ideal = BoM.tree.cost.getIdealBatch(display.goal, 1, 1);
+		if (ideal != display.goal.batches) {
+			MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+			display.goal.batches = ideal;
+			recalculateTree();
+			EmiPersistentData.save();
+		}
+		return true;
+	}
+
+	private boolean handleGoalScroll(long amount, int mx, int my) {
+		GoalDisplay display = getHoveredGoal(mx, my);
+		if (display == null || !display.batch.contains(mx, my)) {
+			return false;
+		}
+		long adjustment = amount;
+		if (EmiInput.isShiftDown()) {
+			adjustment *= 16;
+		} else if (EmiInput.isControlDown()) {
+			if (amount > 0) {
+				adjustment = display.goal.batches;
+			} else {
+				adjustment = -display.goal.batches / 2;
+			}
+		}
+		if (display.goal.batches == 1 && adjustment > 1) {
+			display.goal.batches = adjustment;
+		} else {
+			display.goal.batches += adjustment;
+		}
+		display.goal.batches = Math.max(1, display.goal.batches);
+		recalculateTree();
+		EmiPersistentData.save();
+		return true;
+	}
+
+	private void removeGoal(MaterialNode goal) {
+		MaterialTree tree = BoM.tree;
+		if (tree == null) {
+			return;
+		}
+		if (tree.goals.size() <= 1) {
+			BoM.archiveTree(tree);
+		} else {
+			tree.removeGoal(goal);
+			EmiPersistentData.save();
+		}
+		recalculateTree();
 	}
 
 	public Hover getHoveredStack(int mx, int my) {
@@ -595,14 +709,8 @@ public class BoMScreen extends Screen {
 			BoM.craftingMode = !BoM.craftingMode;
 			BoM.saveActiveState();
 			recalculateTree();
-		} else if (batches.contains(mx, my) && BoM.tree != null) {
-			long ideal = BoM.tree.cost.getIdealBatch(BoM.tree.goal, 1, 1);
-			if (ideal != BoM.tree.batches) {
-				MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-				BoM.tree.batches = ideal;
-				recalculateTree();
-				EmiPersistentData.save();
-			}
+		} else if (BoM.tree != null && handleGoalClick(mx, my)) {
+			return true;
 		}
 		Function<EmiBind, Boolean> function = bind -> bind.matchesMouse(button);
 		if (function.apply(EmiConfig.back)) {
@@ -626,25 +734,7 @@ public class BoMScreen extends Screen {
 		float scale = getScale();
 		int mx = (int) ((mouseX - getCanvasCenterX()) / scale - offX);
 		int my = (int) ((mouseY - height / 2) / scale - offY);
-		if (BoM.tree != null && batches.contains(mx, my)) {
-			long adjustment = (long) amount;
-			if (EmiInput.isShiftDown()) {
-				adjustment *= 16;
-			} else if (EmiInput.isControlDown()) {
-				if (amount > 0) {
-					adjustment = BoM.tree.batches;
-				} else {
-					adjustment = -BoM.tree.batches / 2;
-				}
-			}
-			if (BoM.tree.batches == 1 && adjustment > 1) {
-				BoM.tree.batches = adjustment;
-			} else {
-				BoM.tree.batches += adjustment;
-			}
-			BoM.tree.batches = Math.max(1, BoM.tree.batches);
-			recalculateTree();
-			EmiPersistentData.save();
+		if (BoM.tree != null && handleGoalScroll((long) amount, mx, my)) {
 			return true;
 		}
 		zoom += (int) amount;
@@ -715,8 +805,10 @@ public class BoMScreen extends Screen {
 			context.fill(x + dialogWidth - 1, y, x + dialogWidth, y + dialogHeight, 0xFF8099FF);
 			context.drawCenteredTextWithShadow(textRenderer, EmiPort.translatable("emi.bom.delete_confirm_title"),
 				width / 2, y + 10, 0xFFFFFFFF);
-			String itemName = target.goal.ingredient.getEmiStacks().get(0).getName().getString();
-			String message = EmiPort.translatable("emi.bom.delete_confirm", itemName).getString();
+			String itemName = target.primaryGoal().ingredient.getEmiStacks().get(0).getName().getString();
+			String message = target.goals.size() > 1
+				? EmiPort.translatable("emi.bom.delete_confirm_multi", itemName, target.goals.size()).getString()
+				: EmiPort.translatable("emi.bom.delete_confirm", itemName).getString();
 			context.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(message, dialogWidth - 24),
 				width / 2, y + 31, 0xFFCCCCCC);
 			super.render(context, mouseX, mouseY, delta);
@@ -754,6 +846,17 @@ public class BoMScreen extends Screen {
 		@Override
 		public boolean shouldPause() {
 			return false;
+		}
+	}
+
+	private static class GoalDisplay {
+		public final MaterialNode goal;
+		public final Bounds batch, remove;
+
+		public GoalDisplay(MaterialNode goal, Bounds batch, Bounds remove) {
+			this.goal = goal;
+			this.batch = batch;
+			this.remove = remove;
 		}
 	}
 

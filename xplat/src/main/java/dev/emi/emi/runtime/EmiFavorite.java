@@ -155,6 +155,8 @@ public class EmiFavorite implements EmiIngredient, Batchable {
 		public final long amount;
 		public final int state;
 		public final long total;
+		// Marks a step that is one of the tree's goals rather than a sub-recipe
+		public boolean goal;
 
 		public Synthetic(EmiRecipe recipe, long batches, long amount, long total, int state) {
 			super(recipe.getOutputs().get(0), recipe);

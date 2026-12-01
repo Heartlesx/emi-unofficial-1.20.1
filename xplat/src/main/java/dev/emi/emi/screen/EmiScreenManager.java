@@ -1762,6 +1762,7 @@ public class EmiScreenManager {
 				int hx = -1, hy = -1;
 				batcher.begin(0, 0, 0);
 				int i = startIndex;
+				List<int[]> goalStars = null;
 				List<? extends EmiIngredient> stacks = getStacks();
 				int hovered = this.getRawOffsetFromMouse(mouseX, mouseY);
 				if (hovered != -1 && EmiConfig.showHoverOverlay && startIndex + hovered < stacks.size()) {
@@ -1779,6 +1780,13 @@ public class EmiScreenManager {
 						int cy = this.getY(xo, yo);
 						EmiIngredient stack = stacks.get(i++);
 						batcher.render(stack, context.raw(), cx + 1, cy + 1, delta);
+						if (getType() == SidebarType.FAVORITES
+							&& stack instanceof EmiFavorite.Synthetic syn && syn.goal) {
+							if (goalStars == null) {
+								goalStars = Lists.newArrayList();
+							}
+							goalStars.add(new int[] {cx, cy});
+						}
 						if (getType() == SidebarType.INDEX) {
 							if (EmiConfig.editMode && EmiHidden.isHidden(stack)) {
 								context.enableDepthTest();
@@ -1790,8 +1798,17 @@ public class EmiScreenManager {
 						}
 					}
 				}
-				batcher.draw();
-				context.pop();
+					batcher.draw();
+					if (goalStars != null) {
+						for (int[] pos : goalStars) {
+							context.push();
+							context.matrices().translate(pos[0] + 1, pos[1] + 1, 400);
+							context.matrices().scale(0.6f, 0.6f, 1f);
+							context.drawTextWithShadow(EmiPort.literal("★"), 0, 0, 0xFF8099FF);
+							context.pop();
+						}
+					}
+					context.pop();
 			}
 		}
 

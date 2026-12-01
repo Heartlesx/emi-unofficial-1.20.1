@@ -35,6 +35,7 @@ public class BoM {
 	public static List<MaterialTree> archivedTrees = Lists.newArrayList();
 	private static EmiStack activeGoal;
 	public static final int MAX_TREES = 10;
+	public static final int MAX_GOALS = 5;
 	public static Map<EmiIngredient, EmiRecipe> defaultRecipes = Maps.newHashMap();
 	public static Map<EmiIngredient, EmiRecipe> addedRecipes = Maps.newHashMap();
 	public static Set<EmiRecipe> disabledRecipes = Sets.newHashSet();
@@ -163,11 +164,18 @@ public class BoM {
 	private static JsonObject saveTree(MaterialTree savedTree) {
 		savedTree.saveFoldStates();
 		JsonObject plan = new JsonObject();
-		JsonElement goal = EmiIngredientSerializer.getSerialized(savedTree.goal.ingredient);
-		if (goal == null) return null;
-		plan.add("goal", goal);
-		plan.addProperty("goalAmount", savedTree.goal.amount);
-		plan.addProperty("batches", savedTree.batches);
+		JsonArray goals = new JsonArray();
+		for (MaterialNode goal : savedTree.goals) {
+			JsonElement serialized = EmiIngredientSerializer.getSerialized(goal.ingredient);
+			if (serialized == null) continue;
+			JsonObject savedGoal = new JsonObject();
+			savedGoal.add("goal", serialized);
+			savedGoal.addProperty("goalAmount", goal.amount);
+			savedGoal.addProperty("batches", goal.batches);
+			goals.add(savedGoal);
+		}
+		if (goals.isEmpty()) return null;
+		plan.add("goals", goals);
 		plan.addProperty("crafting", savedTree == tree ? craftingMode : savedTree.craftingMode);
 		plan.addProperty("viewX", savedTree.viewX);
 		plan.addProperty("viewY", savedTree.viewY);
@@ -225,7 +233,7 @@ public class BoM {
 			if (!savedGoal.isEmpty() && savedGoal.getEmiStacks().size() == 1) {
 				activeGoal = savedGoal.getEmiStacks().get(0).copy().setAmount(1).setChance(1);
 				for (MaterialTree loadedTree : trees) {
-					if (sameGoal(loadedTree.goal.ingredient, activeGoal)) {
+					if (hasGoal(loadedTree, activeGoal)) {
 						tree = loadedTree;
 						craftingMode = loadedTree.craftingMode;
 						break;
@@ -238,8 +246,8 @@ public class BoM {
 	private static void loadTreeList(JsonArray savedTrees, List<MaterialTree> destination) {
 		for (JsonElement element : savedTrees) {
 			MaterialTree loadedTree = loadTree(element);
-			if (loadedTree != null && !containsGoal(trees, loadedTree.goal.ingredient)
-				&& !containsGoal(archivedTrees, loadedTree.goal.ingredient)) {
+			if (loadedTree != null && !containsGoal(trees, loadedTree.primaryGoal().ingredient)
+				&& !containsGoal(archivedTrees, loadedTree.primaryGoal().ingredient)) {
 				destination.add(loadedTree);
 			}
 		}
@@ -248,13 +256,29 @@ public class BoM {
 	private static MaterialTree loadTree(JsonElement element) {
 		try {
 			JsonObject plan = element.getAsJsonObject();
-			EmiIngredient goalIngredient = EmiIngredientSerializer.getDeserialized(plan.get("goal"));
-			if (goalIngredient.isEmpty() || goalIngredient.getEmiStacks().size() != 1) return null;
-			EmiStack goalStack = goalIngredient.getEmiStacks().get(0).copy().setAmount(1).setChance(1);
-			EmiRecipe rootRecipe = getRecipe(goalStack);
-			goalStack.setAmount(Math.max(1, JsonHelper.getLong(plan, "goalAmount", getGoalAmount(rootRecipe, goalStack))));
-			MaterialTree loadedTree = new MaterialTree(rootRecipe, goalStack);
-			loadedTree.batches = Math.max(1, JsonHelper.getLong(plan, "batches", 1));
+			boolean legacy = !JsonHelper.hasArray(plan, "goals");
+			MaterialTree loadedTree = new MaterialTree();
+			if (legacy) {
+				MaterialNode goal = loadGoalNode(plan.get("goal"),
+					JsonHelper.getLong(plan, "goalAmount", 0), JsonHelper.getLong(plan, "batches", 1));
+				if (goal == null) return null;
+				loadedTree.goals.add(goal);
+			} else {
+				for (JsonElement goalElement : JsonHelper.getArray(plan, "goals")) {
+					JsonObject savedGoal = goalElement.getAsJsonObject();
+					MaterialNode goal = loadGoalNode(savedGoal.get("goal"),
+						JsonHelper.getLong(savedGoal, "goalAmount", 0), JsonHelper.getLong(savedGoal, "batches", 1));
+					if (goal != null) {
+						loadedTree.goals.add(goal);
+					}
+				}
+				if (loadedTree.goals.isEmpty()) return null;
+			}
+			for (MaterialNode goal : loadedTree.goals) {
+				if (goal.recipe != null) {
+					loadedTree.resolutions.put(goal.ingredient, goal.recipe);
+				}
+			}
 			loadedTree.craftingMode = JsonHelper.getBoolean(plan, "crafting", false);
 			loadedTree.viewX = JsonHelper.getDouble(plan, "viewX", 0);
 			loadedTree.viewY = JsonHelper.getDouble(plan, "viewY", 0);
@@ -263,7 +287,7 @@ public class BoM {
 			JsonObject folds = JsonHelper.getObject(plan, "folds", new JsonObject());
 			for (String path : folds.keySet()) {
 				try {
-					loadedTree.foldStates.put(path, FoldState.valueOf(folds.get(path).getAsString()));
+					loadedTree.foldStates.put(legacy ? "0" + path : path, FoldState.valueOf(folds.get(path).getAsString()));
 				} catch (IllegalArgumentException ignored) {
 				}
 			}
@@ -277,15 +301,19 @@ public class BoM {
 					EmiRecipe recipe = EmiApi.getRecipeManager().getRecipe(EmiPort.id(idString));
 					if (recipe == null) {
 						loadedTree.missingResolutions.put(ingredient, idString);
-						if (ingredient.equals(loadedTree.goal.ingredient)) {
-							loadedTree.resolutions.remove(loadedTree.goal.ingredient);
-							loadedTree.goal.recipe = getRecipe(goalStack);
-							if (loadedTree.goal.recipe != null) loadedTree.goal.defineRecipe(loadedTree.goal.recipe);
+						for (MaterialNode goal : loadedTree.goals) {
+							if (ingredient.equals(goal.ingredient)) {
+								loadedTree.resolutions.remove(goal.ingredient);
+								goal.recipe = getRecipe(goal.ingredient);
+								if (goal.recipe != null) goal.defineRecipe(goal.recipe);
+							}
 						}
 					} else {
 						loadedTree.resolutions.put(ingredient, recipe);
-						if (ingredient.equals(loadedTree.goal.ingredient)) {
-							loadedTree.goal.defineRecipe(recipe);
+						for (MaterialNode goal : loadedTree.goals) {
+							if (ingredient.equals(goal.ingredient)) {
+								goal.defineRecipe(recipe);
+							}
 						}
 					}
 				} else if (JsonHelper.hasElement(resolution, "stack")) {
@@ -293,11 +321,15 @@ public class BoM {
 					if (!stack.isEmpty() && stack.getEmiStacks().size() == 1) {
 						EmiRecipe selected = new EmiResolutionRecipe(ingredient, stack.getEmiStacks().get(0));
 						loadedTree.resolutions.put(ingredient, selected);
-						if (ingredient.equals(loadedTree.goal.ingredient)) loadedTree.goal.defineRecipe(selected);
+						for (MaterialNode goal : loadedTree.goals) {
+							if (ingredient.equals(goal.ingredient)) goal.defineRecipe(selected);
+						}
 					}
 				} else {
 					loadedTree.resolutions.put(ingredient, null);
-					if (ingredient.equals(loadedTree.goal.ingredient)) loadedTree.goal.defineRecipe(null);
+					for (MaterialNode goal : loadedTree.goals) {
+						if (ingredient.equals(goal.ingredient)) goal.defineRecipe(null);
+					}
 				}
 			}
 			loadedTree.recalculateFromSavedState();
@@ -308,8 +340,31 @@ public class BoM {
 		}
 	}
 
+	private static MaterialNode loadGoalNode(JsonElement serialized, long amount, long batches) {
+		if (serialized == null) return null;
+		EmiIngredient ingredient = EmiIngredientSerializer.getDeserialized(serialized);
+		if (ingredient.isEmpty() || ingredient.getEmiStacks().size() != 1) return null;
+		EmiStack stack = ingredient.getEmiStacks().get(0).copy().setAmount(1).setChance(1);
+		EmiRecipe recipe = getRecipe(stack);
+		if (amount <= 0) {
+			amount = getGoalAmount(recipe, stack);
+		}
+		stack.setAmount(Math.max(1, amount));
+		MaterialNode goal = new MaterialNode(stack);
+		if (recipe != null) {
+			goal.defineRecipe(recipe);
+		}
+		goal.batches = Math.max(1, batches);
+		return goal;
+	}
+
 	private static boolean containsGoal(List<MaterialTree> candidates, EmiIngredient goal) {
-		return candidates.stream().anyMatch(existing -> sameGoal(existing.goal.ingredient, goal));
+		return candidates.stream().anyMatch(existing -> existing.primaryGoal() != null
+			&& sameGoal(existing.primaryGoal().ingredient, goal));
+	}
+
+	private static boolean hasGoal(MaterialTree tree, EmiIngredient ingredient) {
+		return tree.goals.stream().anyMatch(goal -> sameGoal(goal.ingredient, ingredient));
 	}
 
 	public static boolean setGoal(EmiRecipe recipe) {
@@ -321,13 +376,13 @@ public class BoM {
 			screen.saveCurrentView();
 		}
 		for (MaterialTree existing : trees) {
-			if (sameGoal(existing.goal.ingredient, output)) {
+			if (hasGoal(existing, output)) {
 				activate(existing);
 				return true;
 			}
 		}
 		for (MaterialTree archived : archivedTrees) {
-			if (sameGoal(archived.goal.ingredient, output)) {
+			if (hasGoal(archived, output)) {
 				if (trees.size() >= MAX_TREES) {
 					showTreeLimitMessage();
 					return false;
@@ -349,9 +404,48 @@ public class BoM {
 		return true;
 	}
 
-	private static void showTreeLimitMessage() {
+	public static boolean addGoalToActive(EmiRecipe recipe, EmiStack output) {
+		if (MinecraftClient.getInstance().currentScreen instanceof BoMScreen screen) {
+			screen.saveCurrentView();
+		}
+		if (tree == null) {
+			if (!setGoal(recipe, output)) {
+				return false;
+			}
+			notifyGoalAdded(output.copy().setAmount(1).setChance(1), tree.goals.size());
+			return true;
+		}
+		EmiIngredient ingredient = output.copy().setAmount(1).setChance(1);
+		MaterialNode existing = tree.getGoal(ingredient);
+		if (existing != null) {
+			existing.batches++;
+			tree.recalculate();
+			EmiPersistentData.save();
+			notifyGoalAdded(existing.ingredient, tree.goals.size());
+			return true;
+		}
+		if (tree.goals.size() >= MAX_GOALS) {
+			sendMessage(EmiPort.translatable("emi.bom.goal_limit", MAX_GOALS));
+			return false;
+		}
+		tree.addGoal(recipe, output.copy().setAmount(getGoalAmount(recipe, output)));
+		EmiPersistentData.save();
+		notifyGoalAdded(ingredient, tree.goals.size());
+		return true;
+	}
+
+	private static void notifyGoalAdded(EmiIngredient ingredient, int count) {
+		String name = ingredient.getEmiStacks().get(0).getName().getString();
+		sendMessage(EmiPort.translatable("emi.bom.goal_added", name, count));
+	}
+
+	private static void sendMessage(net.minecraft.text.Text text) {
 		MinecraftClient client = MinecraftClient.getInstance();
-		if (client.player != null) client.player.sendMessage(EmiPort.translatable("emi.bom.tree_limit", MAX_TREES), true);
+		if (client.player != null) client.player.sendMessage(text, true);
+	}
+
+	private static void showTreeLimitMessage() {
+		sendMessage(EmiPort.translatable("emi.bom.tree_limit", MAX_TREES));
 	}
 
 	private static boolean sameGoal(EmiIngredient first, EmiIngredient second) {
@@ -378,7 +472,8 @@ public class BoM {
 		trees.remove(selected);
 		trees.add(0, selected);
 		tree = selected;
-		activeGoal = selected.goal.ingredient.getEmiStacks().get(0).copy().setAmount(1).setChance(1);
+		EmiStack primary = selected.primaryGoal().ingredient.getEmiStacks().get(0);
+		activeGoal = primary.copy().setAmount(1).setChance(1);
 		craftingMode = selected.craftingMode;
 		EmiPersistentData.save();
 	}
@@ -398,7 +493,7 @@ public class BoM {
 			screen.saveCurrentView();
 		}
 		trees.remove(removed);
-		if (!containsGoal(archivedTrees, removed.goal.ingredient)) {
+		if (!containsGoal(archivedTrees, removed.primaryGoal().ingredient)) {
 			archivedTrees.add(0, removed);
 		}
 		if (tree == removed) {
@@ -415,15 +510,20 @@ public class BoM {
 			screen.saveCurrentView();
 		}
 		int index = trees.indexOf(removed);
-		trees.removeIf(existing -> sameGoal(existing.goal.ingredient, removed.goal.ingredient));
-		archivedTrees.removeIf(existing -> sameGoal(existing.goal.ingredient, removed.goal.ingredient));
-		EmiStack goal = removed.goal.ingredient.getEmiStacks().get(0).copy().setAmount(1).setChance(1);
-		EmiRecipe recipe = getRecipe(goal);
-		goal.setAmount(Math.max(1, getGoalAmount(recipe, goal)));
-		MaterialTree replacement = new MaterialTree(recipe, goal);
+		EmiIngredient primary = removed.primaryGoal().ingredient;
+		trees.removeIf(existing -> sameGoal(existing.primaryGoal().ingredient, primary));
+		archivedTrees.removeIf(existing -> sameGoal(existing.primaryGoal().ingredient, primary));
+		MaterialTree replacement = new MaterialTree();
+		for (MaterialNode old : removed.goals) {
+			EmiStack goal = old.ingredient.getEmiStacks().get(0).copy().setAmount(1).setChance(1);
+			EmiRecipe recipe = getRecipe(goal);
+			goal.setAmount(Math.max(1, getGoalAmount(recipe, goal)));
+			MaterialNode node = replacement.addGoal(recipe, goal);
+			node.batches = Math.max(1, old.batches);
+		}
 		trees.add(Math.max(0, Math.min(index, trees.size())), replacement);
 		tree = replacement;
-		activeGoal = goal.copy().setAmount(1).setChance(1);
+		activeGoal = replacement.primaryGoal().ingredient.getEmiStacks().get(0).copy().setAmount(1).setChance(1);
 		craftingMode = false;
 		EmiPersistentData.save();
 	}

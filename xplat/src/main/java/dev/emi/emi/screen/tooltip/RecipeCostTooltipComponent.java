@@ -11,6 +11,7 @@ import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.bom.ChanceMaterialCost;
 import dev.emi.emi.bom.FlatMaterialCost;
+import dev.emi.emi.bom.MaterialNode;
 import dev.emi.emi.bom.MaterialTree;
 import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.runtime.EmiDrawContext;
@@ -26,7 +27,8 @@ public class RecipeCostTooltipComponent implements EmiTooltipComponent {
 
 	public RecipeCostTooltipComponent(EmiRecipe recipe) {
 		tree = new MaterialTree(recipe);
-		tree.batches = tree.cost.getIdealBatch(tree.goal, 1, 1);
+		MaterialNode goal = tree.primaryGoal();
+		goal.batches = tree.cost.getIdealBatch(goal, 1, 1);
 		tree.calculateCost();
 		addNodes();
 	}
@@ -36,7 +38,7 @@ public class RecipeCostTooltipComponent implements EmiTooltipComponent {
 	}
 
 	public void addNodes() {
-		double batches = tree.batches;
+		double batches = tree.primaryGoal().batches;
 		List<FlatMaterialCost> costs = Stream.concat(
 			tree.cost.costs.values().stream(),
 			tree.cost.chanceCosts.values().stream()

@@ -3,9 +3,11 @@ package dev.emi.emi.runtime;
 import java.util.AbstractList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -200,25 +202,30 @@ public class EmiFavorites {
 			EmiPlayerInventory emptyInventory = new EmiPlayerInventory(List.of());
 			emptyInventory.inventory.clear();
 			BoM.tree.calculateProgress(emptyInventory);
-			countRecipes(originalBatches, originalAmounts, BoM.tree.goal);
+			for (MaterialNode goal : BoM.tree.goals) {
+				countRecipes(originalBatches, originalAmounts, goal);
+			}
 			BoM.tree.calculateProgress(inv);
 			Object2LongMap<EmiRecipe> batches = new Object2LongLinkedOpenHashMap<>();
 			Object2LongMap<EmiRecipe> amounts = new Object2LongLinkedOpenHashMap<>();
-			countRecipes(batches, amounts, BoM.tree.goal);
+			for (MaterialNode goal : BoM.tree.goals) {
+				countRecipes(batches, amounts, goal);
+			}
+			Set<EmiRecipe> emitted = Sets.newHashSet();
+			if (BoM.tree.goals.size() > 1) {
+				for (MaterialNode goal : BoM.tree.goals) {
+					EmiRecipe recipe = effectiveRecipe(goal);
+					if (recipe != null && batches.containsKey(recipe) && emitted.add(recipe)) {
+						addSyntheticRecipe(recipe, batches, amounts, originalAmounts, inv, true);
+					}
+				}
+			}
 			for (Object2LongMap.Entry<EmiRecipe> entry : batches.object2LongEntrySet()) {
 				EmiRecipe recipe = entry.getKey();
-				long amount = amounts.getOrDefault(recipe, 0);
-				long batch = entry.getLongValue();
-				if (amount == 0) {
+				if (emitted.contains(recipe)) {
 					continue;
 				}
-				int state = 0;
-				if (inv.canCraft(recipe, batch)) {
-					state = 2;
-				} else if (inv.canCraft(recipe)) {
-					state = 1;
-				}
-				syntheticFavorites.add(new EmiFavorite.Synthetic(recipe, batch, amount, originalAmounts.getOrDefault(recipe, amount), state));
+				addSyntheticRecipe(recipe, batches, amounts, originalAmounts, inv, false);
 			}
 			for (FlatMaterialCost cost : BoM.tree.cost.costs.values()) {
 				if (cost.amount > 0) {
@@ -239,6 +246,36 @@ public class EmiFavorites {
 				}
 			}
 		}
+	}
+
+	private static EmiRecipe effectiveRecipe(MaterialNode node) {
+		while (node.recipe instanceof EmiResolutionRecipe) {
+			if (node.children == null || node.children.isEmpty()) {
+				return null;
+			}
+			node = node.children.get(0);
+		}
+		return node.recipe;
+	}
+
+	private static void addSyntheticRecipe(EmiRecipe recipe, Object2LongMap<EmiRecipe> batches,
+			Object2LongMap<EmiRecipe> amounts, Object2LongMap<EmiRecipe> originalAmounts,
+			EmiPlayerInventory inv, boolean goal) {
+		long amount = amounts.getOrDefault(recipe, 0);
+		long batch = batches.getLong(recipe);
+		if (amount == 0) {
+			return;
+		}
+		int state = 0;
+		if (inv.canCraft(recipe, batch)) {
+			state = 2;
+		} else if (inv.canCraft(recipe)) {
+			state = 1;
+		}
+		EmiFavorite.Synthetic favorite = new EmiFavorite.Synthetic(recipe, batch, amount,
+			originalAmounts.getOrDefault(recipe, amount), state);
+		favorite.goal = goal;
+		syntheticFavorites.add(favorite);
 	}
 
 	public static void countRecipes(Object2LongMap<EmiRecipe> batches, Object2LongMap<EmiRecipe> amounts, MaterialNode node) {
