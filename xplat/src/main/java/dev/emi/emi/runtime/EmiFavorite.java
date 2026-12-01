@@ -23,6 +23,7 @@ import dev.emi.emi.screen.tooltip.RecipeTooltipComponent;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.TooltipComponent;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
@@ -197,6 +198,20 @@ public class EmiFavorite implements EmiIngredient, Batchable {
 
 			long diff = total - amount;
 			list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.synfav.remaining", EmiRenderHelper.getAmountText(stack, amount)).formatted(Formatting.GRAY)));
+		List<EmiStack> emiStacks = stack.getEmiStacks();
+		if (!emiStacks.isEmpty()) {
+			ItemStack itemStack = emiStacks.get(0).getItemStack();
+			int stackSize = itemStack.isEmpty() ? 1 : itemStack.getMaxCount();
+			if (stackSize > 1 && amount >= stackSize) {
+				long fullStacks = amount / stackSize;
+				long rest = amount % stackSize;
+				if (rest == 0) {
+					list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.synfav.remaining_stacks", fullStacks).formatted(Formatting.GRAY)));
+				} else {
+					list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.synfav.remaining_stacks_partial", fullStacks, rest).formatted(Formatting.GRAY)));
+				}
+			}
+		}
 			list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.synfav.obtained", EmiRenderHelper.getAmountText(stack, diff), EmiRenderHelper.getAmountText(stack, total)).formatted(Formatting.GRAY)));
 			if (batches != amount) {
 				list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.synfav.batches_remaining", batches).formatted(Formatting.GRAY)));

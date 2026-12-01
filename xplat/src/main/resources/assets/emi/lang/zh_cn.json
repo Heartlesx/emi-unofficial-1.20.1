@@ -358,6 +358,8 @@
 
   "tooltip.emi.config.global": "使用全局EMI设置，而非每个游戏实例独立设置",
 
+  "tooltip.emi.synfav.remaining_stacks": "还剩 %s 组",
+  "tooltip.emi.synfav.remaining_stacks_partial": "还剩 %s 组 %s 个",
   "tooltip.emi.synfav.uncraftable": "无法制作§c任何§r份物品",
   "tooltip.emi.synfav.partially_craftable": "可以制作§d部分§r份物品",
   "tooltip.emi.synfav.fully_craftable": "可以制作§a全部 %1$s §r份物品",
