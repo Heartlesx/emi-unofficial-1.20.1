@@ -1,15 +1,18 @@
 modLoader = "javafml"
 loaderVersion = "[40,)"
-#issueTrackerURL = ""
+issueTrackerURL = "https://github.com/Heartlesx/emi-unofficial-1.20.1/issues"
 license = "MIT"
 
 [[mods]]
 modId = "emi"
 version = "${version}"
-displayName = "EMI"
-authors = "Emi"
+displayName = "EMI Unofficial"
+authors = "Emi; Heartlesx (unofficial fork)"
 description = '''
-A featureful and accessible item and recipe viewer
+A featureful and accessible item and recipe viewer for Minecraft.
+
+This is an unofficial Forge 1.20.1 build with recipe tree and GregTech fluid filling improvements.
+It is not affiliated with or endorsed by the EMI team; do not report its bugs to the EMI project.
 '''
 logoFile = "icon.png"
 

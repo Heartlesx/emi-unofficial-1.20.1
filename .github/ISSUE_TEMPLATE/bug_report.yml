@@ -1,0 +1,91 @@
+name: Bug report
+description: Report a problem with this unofficial EMI build
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not send this build's bugs to the official EMI project.
+
+        Before submitting, make sure the official EMI jar is not installed alongside this one (both use the mod id `emi`).
+
+  - type: input
+    id: mod-version
+    attributes:
+      label: Mod version
+      description: The jar file name you installed
+      placeholder: emi-1.1.24-1.20.1-forge-unofficial.jar
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Minecraft / Forge / loader
+      placeholder: 1.20.1 / Forge 47.4.3
+    validations:
+      required: true
+
+  - type: input
+    id: modpack
+    attributes:
+      label: Modpack (if any)
+      placeholder: Sky of Grind
+    validations:
+      required: false
+
+  - type: input
+    id: gregtech
+    attributes:
+      label: GregTech CEu version (for GT features)
+      placeholder: gtceu-1.20.1-7.4.1.jar
+    validations:
+      required: false
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a GT machine
+        2. Shift + left click the crafting reminder
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Link to `logs/latest.log` (paste site or gist). Include the whole file if possible.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant config
+      description: Content of `config/emi.css`, especially `ui.ignore-fluid-ingredients` and UI options
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed the official EMI jar
+          required: true
+        - label: I am using Forge 1.20.1 (not Fabric/NeoForge)
+          required: true
