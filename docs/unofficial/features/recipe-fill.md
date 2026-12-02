@@ -12,6 +12,7 @@
 
 - 每个槽位的目标数量按“槽位上限 ÷ 单次消耗量”折算成批数。GT 组装机这类一次吃 8 个的配方，之前会算出每槽 256 个，超过槽位上限 64，服务端把整份材料退回背包，表现就是“点了完全没动静”。
 - 单次消耗 1 个的普通配方行为不变；催化剂（不消耗的工具等）按 1 份放，不计入批数。
+- 带流体输入的配方（例如电路组装机 6 物品 + 72mB 焊锡）：发给服务端的物品清单会裁掉流体占位项，和机器的物品输入槽对齐。之前清单比槽位多一项，服务端校验不过会整段跳过，表现就是“只灌流体、物品一个都不进”。
 - 一次最多填到槽位放得下为止；目标批次更多时再点一次。
 
 ### 流体填充
@@ -41,6 +42,12 @@
 
 这些量参与配方树的“已获得 / 还剩”和材料清单计算。流体 NBT 比较时，空标签和 `null` 视为同一标签（超级缸物品读出来的标签格式和桶可能不同）。
 
+### 合成站
+
+合成站（`craftingstation:crafting_station`）没有原生处理器时，EMI 会走兜底逻辑、再被 JEI 桥接（Jemi）接管。JEI 在要求“完整套数”时取配方各槽的最小堆叠上限，工具的上限是 1，于是所有格子都被限成 1，带锉刀/锤子的配方 shift 填充只填一份。
+
+现在给该菜单注册了 EMI 原生 `StandardRecipeHandler`，走 EMI 自己的算法（工具按催化剂处理），shift 能填到最大批次。没装合成站时查表为 null，直接跳过。
+
 ## 主要代码
 
 - 填充规划、批量折算、流体判定：[EmiRecipeFiller.java](../../../xplat/src/main/java/dev/emi/emi/registry/EmiRecipeFiller.java) 的 `getStacks`、`getBatches`、`isFluidIngredient`
@@ -52,6 +59,7 @@
 - 读取 GT 机器输入 tank（反射，无编译依赖）：[GtTankAccess.java](../../../forge/src/main/java/dev/emi/emi/platform/forge/GtTankAccess.java)
 - 私有网络通道：[EmiFluidNetworking.java](../../../forge/src/main/java/dev/emi/emi/platform/forge/EmiFluidNetworking.java)
 - 开关字段：[EmiConfig.java](../../../xplat/src/main/java/dev/emi/emi/config/EmiConfig.java) 的 `ui.ignore-fluid-ingredients`
+- 合成站处理器：[CraftingStationRecipeHandler.java](../../../xplat/src/main/java/dev/emi/emi/handler/CraftingStationRecipeHandler.java)，在 [VanillaPlugin.java](../../../xplat/src/main/java/dev/emi/emi/VanillaPlugin.java) 的 `register` 里按菜单 id 注册
 
 ## 出问题先看
 

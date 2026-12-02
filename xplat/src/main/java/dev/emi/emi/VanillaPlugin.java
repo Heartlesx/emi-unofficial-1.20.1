@@ -56,6 +56,7 @@ import dev.emi.emi.config.EmiConfig;
 import dev.emi.emi.config.FluidUnit;
 import dev.emi.emi.handler.CookingRecipeHandler;
 import dev.emi.emi.handler.CraftingRecipeHandler;
+import dev.emi.emi.handler.CraftingStationRecipeHandler;
 import dev.emi.emi.handler.InventoryRecipeHandler;
 import dev.emi.emi.handler.StonecuttingRecipeHandler;
 import dev.emi.emi.mixin.accessor.AxeItemAccessor;
@@ -154,11 +155,13 @@ import net.minecraft.recipe.SpecialCraftingRecipe;
 import net.minecraft.recipe.StonecuttingRecipe;
 import net.minecraft.recipe.SuspiciousStewRecipe;
 import net.minecraft.recipe.TippedArrowRecipe;
+import net.minecraft.registry.Registries;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.screen.BlastFurnaceScreenHandler;
 import net.minecraft.screen.FurnaceScreenHandler;
+import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.screen.SmokerScreenHandler;
 import net.minecraft.util.DyeColor;
@@ -261,6 +264,12 @@ public class VanillaPlugin implements EmiPlugin {
 		registry.addRecipeHandler(ScreenHandlerType.BLAST_FURNACE, new CookingRecipeHandler<BlastFurnaceScreenHandler>(BLASTING));
 		registry.addRecipeHandler(ScreenHandlerType.SMOKER, new CookingRecipeHandler<SmokerScreenHandler>(SMOKING));
 		registry.addRecipeHandler(ScreenHandlerType.STONECUTTER, new StonecuttingRecipeHandler());
+		@SuppressWarnings("unchecked")
+		ScreenHandlerType<ScreenHandler> craftingStation = (ScreenHandlerType<ScreenHandler>) (ScreenHandlerType<?>)
+			Registries.SCREEN_HANDLER.get(new Identifier("craftingstation", "crafting_station"));
+		if (craftingStation != null) {
+			registry.addRecipeHandler(craftingStation, new CraftingStationRecipeHandler());
+		}
 
 		registry.addExclusionArea(CreativeInventoryScreen.class, (screen, consumer) -> {
 			int left = ((HandledScreenAccessor) screen).getX();

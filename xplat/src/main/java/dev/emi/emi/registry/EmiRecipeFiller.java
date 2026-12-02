@@ -257,6 +257,11 @@ public class EmiRecipeFiller {
 						desired.add(ItemStack.EMPTY);
 					}
 				}
+				// Fluid ingredients contribute an empty placeholder. Drop trailing placeholders so the list
+				// matches the crafting slots, since the fill packet requires crafting.size() >= stacks.size().
+				while (desired.size() > craftingSlots.size()) {
+					desired.remove(desired.size() - 1);
+				}
 				return desired;
 			}
 		} catch (Exception e) {
