@@ -105,6 +105,10 @@ public class EmiConfig {
 	@ConfigValue("ui.miscraft-prevention")
 	public static boolean miscraftPrevention = true;
 
+	@Comment("Whether to ignore fluid ingredients when filling recipes. When disabled, fluids are filled from containers in the inventory.")
+	@ConfigValue("ui.ignore-fluid-ingredients")
+	public static boolean ignoreFluidIngredients = true;
+
 	@Comment("The unit to display fluids as.")
 	@ConfigValue("ui.fluid-unit")
 	public static FluidUnit fluidUnit = EmiAgnos.isForge() ? FluidUnit.MILLIBUCKETS : FluidUnit.LITERS;

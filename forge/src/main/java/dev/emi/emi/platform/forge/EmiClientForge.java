@@ -6,6 +6,7 @@ import dev.emi.emi.EmiPort;
 import dev.emi.emi.data.EmiData;
 import dev.emi.emi.network.EmiNetwork;
 import dev.emi.emi.platform.EmiClient;
+import dev.emi.emi.platform.EmiFluidFiller;
 import dev.emi.emi.registry.EmiTags;
 import dev.emi.emi.runtime.EmiDrawContext;
 import dev.emi.emi.runtime.EmiReloadManager;
@@ -38,6 +39,7 @@ public class EmiClientForge {
 	public static void clientInit(FMLClientSetupEvent event) {
 		StackBatcher.EXTRA_RENDER_LAYERS.addAll(Arrays.stream(ForgeRenderTypes.values()).map(f -> f.get()).toList());
 		EmiClient.init();
+		EmiFluidFiller.set(new ForgeFluidFiller());
 		EmiNetwork.initClient(packet -> EmiPacketHandler.CHANNEL.sendToServer(packet));
 		MinecraftForge.EVENT_BUS.addListener(EmiClientForge::recipesReloaded);
 		MinecraftForge.EVENT_BUS.addListener(EmiClientForge::tagsReloaded);

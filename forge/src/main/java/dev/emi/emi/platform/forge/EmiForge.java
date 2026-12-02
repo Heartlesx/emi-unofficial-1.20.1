@@ -17,6 +17,7 @@ public class EmiForge {
 	public EmiForge() {
 		EmiMain.init();
 		EmiPacketHandler.init();
+		EmiFluidNetworking.init();
 		EmiNetwork.initServer((player, packet) -> {
 			EmiPacketHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
 		});
@@ -31,6 +32,7 @@ public class EmiForge {
 	public void playerConnect(PlayerEvent.PlayerLoggedInEvent event) {
 		if (event.getEntity() instanceof ServerPlayerEntity spe) {
 			EmiNetwork.sendToClient(spe, new PingS2CPacket());
+			EmiFluidNetworking.sendSupport(spe);
 		}
 	}
 }

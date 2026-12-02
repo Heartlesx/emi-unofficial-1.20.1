@@ -20,11 +20,13 @@ import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
 import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.platform.EmiFluidFiller;
 import dev.emi.emi.registry.EmiRecipeFiller;
 import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.runtime.EmiFavorite;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
@@ -54,6 +56,7 @@ public class EmiPlayerInventory {
 							addStack(slot.getStack());
 						}
 					}
+					addInventoryFluids(entity);
 					return;
 				}
 			}
@@ -63,6 +66,7 @@ public class EmiPlayerInventory {
 		for (int i = 0; i < pInv.main.size(); i++) {
 			addStack(pInv.main.get(i));
 		}
+		addInventoryFluids(entity);
 	}
 
 	public EmiPlayerInventory(List<EmiStack> stacks) {
@@ -74,6 +78,16 @@ public class EmiPlayerInventory {
 			if (screen.getScreenHandler().getCursorStack() != null) {
 				addStack(screen.getScreenHandler().getCursorStack());
 			}
+		}
+		addInventoryFluids(MinecraftClient.getInstance().player);
+	}
+
+	private void addInventoryFluids(PlayerEntity player) {
+		for (EmiStack stack : EmiFluidFiller.inventoryFluids(player)) {
+			addStack(stack);
+		}
+		for (EmiStack stack : EmiFluidFiller.screenFluids(EmiApi.getHandledScreen())) {
+			addStack(stack);
 		}
 	}
 
@@ -147,6 +161,10 @@ public class EmiPlayerInventory {
 		List<Boolean> states = Lists.newArrayList();
 		outer:
 		for (EmiIngredient ingredient : recipe.getInputs()) {
+			if (EmiRecipeFiller.isFluidIngredient(ingredient)) {
+				states.add(true);
+				continue;
+			}
 			for (EmiStack stack : ingredient.getEmiStacks()) {
 				long desired = stack.getAmount();
 				if (inventory.containsKey(stack)) {
@@ -174,6 +192,9 @@ public class EmiPlayerInventory {
 		outer:
 		for (EmiIngredient ingredient : recipe.getInputs()) {
 			if (ingredient.isEmpty()) {
+				continue;
+			}
+			if (EmiRecipeFiller.isFluidIngredient(ingredient)) {
 				continue;
 			}
 			for (EmiStack stack : ingredient.getEmiStacks()) {

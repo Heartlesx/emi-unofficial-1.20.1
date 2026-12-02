@@ -162,6 +162,8 @@
   "config.emi.ui.vertical_margin": "Recipe Screen Vertical Margin",
   "config.emi.ui.workstation_location": "Workstation Location",
   "config.emi.ui.miscraft_prevention": "Miscraft Prevention",
+  "config.emi.ui.ignore_fluid_ingredients": "Ignore Fluid Ingredients",
+  "config.emi.tooltip.ui.ignore_fluid_ingredients": "When enabled, fluid ingredients are skipped and only items are filled. When disabled, EMI tries to fill fluids from containers in your inventory",
   "config.emi.ui.fluid_unit": "Fluid Unit",
   "config.emi.ui.show_cost_per_batch": "Show Cost Per Batch",
   "config.emi.ui.emi_config_button_visibility": "EMI Config Button Visibility",

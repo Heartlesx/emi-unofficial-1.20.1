@@ -18,6 +18,8 @@ import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
 import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.config.EmiConfig;
+import dev.emi.emi.platform.EmiFluidFiller;
 import dev.emi.emi.handler.CoercedRecipeHandler;
 import dev.emi.emi.mixin.accessor.CraftingResultSlotAccessor;
 import dev.emi.emi.runtime.EmiLog;
@@ -29,6 +31,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.fluid.Fluid;
 import net.minecraft.inventory.RecipeInputInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.PlayerScreenHandler;
@@ -113,6 +116,19 @@ public class EmiRecipeFiller {
 		return ret;
 	}
 
+	public static boolean isFluidIngredient(EmiIngredient ingredient) {
+		List<EmiStack> stacks = ingredient.getEmiStacks();
+		if (stacks.isEmpty()) {
+			return false;
+		}
+		for (EmiStack stack : stacks) {
+			if (!(stack.getKey() instanceof Fluid)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	public static <T extends ScreenHandler> boolean performFill(EmiRecipe recipe, HandledScreen<T> screen,
 			EmiCraftContext.Type type, EmiCraftContext.Destination destination, int amount) {
 		EmiRecipeHandler<T> handler = getFirstValidHandler(recipe, screen);
@@ -145,6 +161,10 @@ public class EmiRecipeFiller {
 					EmiIngredient ingredient = ingredients.get(i);
 					List<EmiStack> emiStacks = ingredient.getEmiStacks();
 					if (ingredient.isEmpty()) {
+						discovered.add(null);
+						continue;
+					}
+					if (isFluidIngredient(ingredient)) {
 						discovered.add(null);
 						continue;
 					}
@@ -184,7 +204,7 @@ public class EmiRecipeFiller {
 						return null;
 					}
 					weightDivider.put(biggest.ingredient, weightDivider.getOrDefault(biggest.ingredient, 0) + biggest.consumed);
-					biggest.max = Math.min(biggest.max, slot.getMaxItemCount());
+					biggest.max = Math.min(biggest.max, slot.getMaxItemCount()) / Math.max(1, biggest.consumed);
 					discovered.add(biggest);
 				}
 				if (discovered.isEmpty()) {
@@ -200,6 +220,7 @@ public class EmiRecipeFiller {
 					for (DiscoveredItem ui : unique) {
 						if (ItemStack.canCombine(di.stack, ui.stack)) {
 							ui.consumed += di.consumed;
+							ui.max = Math.min(ui.max, di.max);
 							continue outer;
 						}
 					}
@@ -213,6 +234,12 @@ public class EmiRecipeFiller {
 					}
 				}
 				maxAmount = Math.min(maxAmount, amount + batchesAlreadyPresent(recipe, handler, screen));
+				if (!EmiConfig.ignoreFluidIngredients) {
+					int fluidBatches = EmiFluidFiller.batchesAvailable(recipe, screen);
+					if (fluidBatches > 0) {
+						maxAmount = Math.min(maxAmount, fluidBatches);
+					}
+				}
 
 				if (maxAmount == 0) {
 					return null;
@@ -238,6 +265,36 @@ public class EmiRecipeFiller {
 		return null;
 	}
 
+	public static int getBatches(EmiRecipe recipe, List<ItemStack> stacks) {
+		List<EmiIngredient> inputs = recipe.getInputs();
+		int batches = Integer.MAX_VALUE;
+		boolean any = false;
+		for (int i = 0; i < inputs.size() && i < stacks.size(); i++) {
+			EmiIngredient input = inputs.get(i);
+			ItemStack stack = stacks.get(i);
+			if (input.isEmpty() || stack.isEmpty() || isCatalyst(input)) {
+				continue;
+			}
+			any = true;
+			long consumed = Math.max(1, input.getAmount());
+			batches = Math.min(batches, (int) (stack.getCount() / consumed));
+		}
+		if (!any) {
+			return -1;
+		}
+		return batches == Integer.MAX_VALUE ? 0 : Math.max(batches, 0);
+	}
+
+	private static boolean isCatalyst(EmiIngredient input) {
+		for (EmiStack stack : input.getEmiStacks()) {
+			EmiStack remainder = stack.getRemainder();
+			if (!remainder.isEmpty() && remainder.isEqual(stack)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static <T extends ScreenHandler> int batchesAlreadyPresent(EmiRecipe recipe, StandardRecipeHandler<T> handler, HandledScreen<T> screen) {
 		List<EmiIngredient> inputs = recipe.getInputs();
 		List<ItemStack> stacks = Lists.newArrayList();
@@ -257,6 +314,9 @@ public class EmiRecipeFiller {
 		outer:
 		for (int i = 0; i < inputs.size(); i++) {
 			EmiIngredient input = inputs.get(i);
+			if (isFluidIngredient(input)) {
+				continue;
+			}
 			if (input.isEmpty()) {
 				if (stacks.get(i).isEmpty()) {
 					continue;

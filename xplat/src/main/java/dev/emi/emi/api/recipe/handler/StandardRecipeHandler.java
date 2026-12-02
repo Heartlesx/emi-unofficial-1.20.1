@@ -16,7 +16,9 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.Widget;
+import dev.emi.emi.config.EmiConfig;
 import dev.emi.emi.platform.EmiClient;
+import dev.emi.emi.platform.EmiFluidFiller;
 import dev.emi.emi.registry.EmiRecipeFiller;
 import dev.emi.emi.runtime.EmiDrawContext;
 import net.minecraft.client.MinecraftClient;
@@ -70,16 +72,22 @@ public interface StandardRecipeHandler<T extends ScreenHandler> extends EmiRecip
 		if (stacks != null) {
 			if (stacks != null) {
 				MinecraftClient.getInstance().setScreen(context.getScreen());
+				boolean crafted;
 				if (!EmiClient.onServer) {
-					return EmiRecipeFiller.clientFill(this, recipe, context.getScreen(), stacks, context.getDestination());
+					crafted = EmiRecipeFiller.clientFill(this, recipe, context.getScreen(), stacks, context.getDestination());
 				} else {
 					EmiClient.sendFillRecipe(this, context.getScreen(), context.getScreenHandler().syncId, switch(context.getDestination()) {
 						case NONE -> 0;
 						case CURSOR -> 1;
 						case INVENTORY -> 2;
 					}, stacks, recipe);
+					crafted = true;
 				}
-				return true;
+				if (crafted && !EmiConfig.ignoreFluidIngredients) {
+					int batches = EmiRecipeFiller.getBatches(recipe, stacks);
+					EmiFluidFiller.fill(recipe, context.getScreen(), batches < 0 ? context.getAmount() : batches);
+				}
+				return crafted;
 			}
 		}
 		return false;

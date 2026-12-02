@@ -231,6 +231,8 @@
   "config.emi.tooltip.ui.workstation_location": "配方页边工作方块显示的位置",
   "config.emi.ui.miscraft_prevention": "防止误合成",
   "config.emi.tooltip.ui.miscraft_prevention": "连续合成时会锁定选中物品以防止误合成",
+  "config.emi.ui.ignore_fluid_ingredients": "忽略流体材料",
+  "config.emi.tooltip.ui.ignore_fluid_ingredients": "开启时只填充物品、跳过流体材料；关闭时会尝试从背包中的流体容器抽取流体填入机器",
   "config.emi.ui.fluid_unit": "流体单位",
   "config.emi.tooltip.ui.fluid_unit": "更改EMI使用的流体单位",
   "config.emi.ui.show_cost_per_batch": "显示制作一份产物的消耗",
