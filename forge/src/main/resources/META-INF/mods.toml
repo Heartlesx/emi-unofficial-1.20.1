@@ -7,7 +7,7 @@ license = "MIT"
 modId = "emi"
 version = "${version}"
 displayName = "EMI Unofficial"
-authors = "Emi; Heartlesx (unofficial fork)"
+authors = "Emi; Extras_RawStyle (unofficial fork)"
 description = '''
 A featureful and accessible item and recipe viewer for Minecraft.
 

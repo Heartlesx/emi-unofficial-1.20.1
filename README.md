@@ -86,7 +86,7 @@ See [`docs/unofficial/build-and-release.md`](docs/unofficial/build-and-release.m
 ## Credits and license
 
 Based on EMI by Emi and contributors, licensed under the MIT License. See [LICENSE](LICENSE).
-Modified and repackaged by Heartlesx. Not affiliated with or endorsed by the EMI team.
+Modified and repackaged by Extras_RawStyle. Not affiliated with or endorsed by the EMI team.
 
 ---
 
