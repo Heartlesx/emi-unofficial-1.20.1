@@ -1,12 +1,13 @@
 # EMI 非官方改动
 
-这里记录目前核实到的本项目非官方改动，方便查功能位置和处理问题。它不是与上游完整比较后的差异清单：当前工作目录没有 Git 历史，无法证明已包含所有历史改动。
+这里记录目前核实到的本项目非官方改动，方便查功能位置和处理问题。当前仓库分支为 `1.20.1-unofficial`（远端 `Heartlesx/emi-unofficial`）；本页只列本项目确认过的改动，不是与上游的完整差异清单。
 
 ## 项目范围
 
 - 当前交付和验证目标：Minecraft 1.20.1 Forge。
 - 配方树和选择界面代码位于共用的 `xplat` 源集；这不代表 Fabric 也经过本项目验证或支持。
 - 修改功能时，请在同一次改动中更新对应说明和本页索引。
+- `交接文档存放/` 是本地工作笔记，已在 `.gitignore` 中排除，不提交到仓库。
 
 ## 功能索引
 
@@ -14,7 +15,10 @@
 | --- | --- | --- |
 | Forge 启动崩溃修复 | [启动崩溃修复](features/startup-crash-fix.md) | 搜索 `MixinTargetAlreadyLoadedException`、`GlobalMixin` |
 | 多配方树、收起记忆和重置 | [多配方树](features/multiple-recipe-trees.md) | 检查实例目录的 `emi.json` 和 `recipe_trees` |
+| 多目标配方树（最多 5 个目标） | [多配方树](features/multiple-recipe-trees.md) | 检查 `emi.json` 的 `goals` 数组和当前树的目标数量 |
 | 配方树选择列表 | [选择界面](features/recipe-tree-selector-ui.md) | 查看树列表是否出现、按钮状态和点击行为 |
+| 待制作提示按组换算 | [组数提示](features/crafting-reminder-stacks.md) | 查看剩余数量是否达到物品堆叠上限，以及物品是否可堆叠 |
+| 配方填充与流体填充 | [配方填充](features/recipe-fill.md) | 先看配置开关“忽略流体材料”、是否打开了机器界面、流体是否在背包容器里 |
 | 构建及 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务和产物文件名 |
 
 ## 排错顺序
@@ -26,7 +30,12 @@
 
 ## 当前验证记录
 
-- Forge `:forge:remapJar` 构建已通过。
+- Forge `:forge:remapJar` 构建已通过（2026-12-01，2026-12-02）。
 - `GlobalMixin` 启动崩溃修复已由用户在 `Sky of Grind` 整合包确认正常。
-- 用户反馈多配方树功能未发现问题；本文没有独立重跑完整游戏验收。
+- 多目标配方树、加入当前树按钮、单栏移除、目标置顶与蓝色星标已在 `Sky of Grind` 游戏内确认正常（2026-12-01）。
+- 待制作提示的“还剩 N 组”已在 `Sky of Grind` 游戏内确认正常（2026-12-01）。
+- 配方填充修复（单槽数量超过上限导致整份退回）已在 `Sky of Grind` 游戏内确认正常（2026-12-02）。
+- 流体自动填充（背包容器 → 机器输入 tank）和配方树流体库存识别已在 `Sky of Grind` 游戏内确认正常（2026-12-02）。
+- 单目标树沿用原有行为；旧 `emi.json` 的读取兼容以实际加载结果为准。
 - 当前 JAR 文件名为 `emi-1.1.24-1.20.1-forge-unofficial.jar`；内部模组版本仍是 `1.1.24+1.20.1+forge`。
+- 仓库分支 `1.20.1-unofficial` 已推送，最新提交以 `git log` 为准。
