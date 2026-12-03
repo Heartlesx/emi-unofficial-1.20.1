@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.google.common.collect.Lists;
 
+import dev.emi.emi.platform.EmiBackpackReader;
 import dev.emi.emi.runtime.EmiLog;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -125,8 +126,12 @@ public class FillRecipeC2SPacket implements EmiPacket {
 					if (stack.isEmpty()) {
 						continue;
 					}
-					int gotten = grabMatching(player, slots, rubble, crafting, stack);
-					if (gotten != stack.getCount()) {
+						int gotten = grabMatching(player, slots, rubble, crafting, stack);
+						if (gotten < stack.getCount()) {
+							ItemStack fromBackpacks = EmiBackpackReader.extractItem(player, stack, stack.getCount() - gotten);
+							gotten += fromBackpacks.getCount();
+						}
+						if (gotten != stack.getCount()) {
 						if (gotten > 0) {
 							stack.setCount(gotten);
 							player.getInventory().offerOrDrop(stack);

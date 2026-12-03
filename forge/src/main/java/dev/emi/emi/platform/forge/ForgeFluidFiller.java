@@ -155,6 +155,9 @@ public class ForgeFluidFiller implements EmiFluidFiller.Handler {
 		for (ItemStack stack : player.getInventory().offHand) {
 			addContainer(fluids, stack);
 		}
+		for (ItemStack stack : ForgeBackpackReader.carriedContents(player)) {
+			addContainer(fluids, stack);
+		}
 		return fluids;
 	}
 

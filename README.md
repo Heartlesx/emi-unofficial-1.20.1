@@ -24,6 +24,7 @@ Unofficial build of [EMI](https://github.com/emi-fabric/emi) for Minecraft 1.20.
   - Empty containers are returned to your inventory.
   - If the tank already holds the same fluid, only the difference is added. A tank holding a different fluid is left alone.
 - The recipe tree and progress accounting now count fluids held in those containers and in the open machine's input tanks.
+- Sophisticated Backpacks: items inside a carried backpack are counted as available even when its GUI is closed, and recipe filling can take them directly out of the backpack.
 - Crafting Station (`craftingstation:crafting_station`) now uses a native fill handler, so recipes containing tools or other catalysts shift-fill to the maximum batch instead of a single set.
 
 ## Requirements
@@ -104,6 +105,7 @@ Modified and repackaged by Extras_RawStyle. Not affiliated with or endorsed by t
 - 修复“尽可能合成”在 GT 机器上有时完全填不进去的问题（每槽数量超过上限被整份退回）。
 - 可选流体填充：关闭“忽略流体材料”后，从背包里的 GT 流体单元/各种桶/原版桶/带流体的超级缸物品抽流体，灌进当前打开的 GT 单方块机器的输入 tank，空容器还回背包。
 - 配方树和待制作提示会把容器里、以及当前打开机器 tank 里的流体算作已有材料。
+- 精妙背包：不打开背包界面也能识别里面的物品，配方填充可以直接从背包里取（从背包抽物品需要服务端也装本 jar）。
 - 合成站（Crafting Station）使用 EMI 原生填充处理器，含锉刀/锤子等工具的配方 shift 能填满，不再只填一份。
 
 ### 使用前提

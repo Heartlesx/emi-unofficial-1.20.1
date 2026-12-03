@@ -9,6 +9,7 @@ import net.minecraft.util.Identifier;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
@@ -80,6 +81,41 @@ final class FluidFillServer {
 					break;
 				}
 				filled += moved;
+			}
+		}
+		for (IItemHandler backpack : ForgeBackpackReader.itemHandlers(player)) {
+			if (filled >= max) {
+				break;
+			}
+			for (int i = 0; i < backpack.getSlots() && filled < max; i++) {
+				ItemStack stack = backpack.getStackInSlot(i);
+				if (stack.isEmpty()) {
+					continue;
+				}
+				FluidStack contained = FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY);
+				if (contained.isEmpty() || !sameFluid(contained, reference)) {
+					continue;
+				}
+				while (filled < max && !backpack.getStackInSlot(i).isEmpty()) {
+					int before = handler.getFluidInTank(index).getAmount();
+					var result = FluidUtil.tryEmptyContainer(backpack.getStackInSlot(i), handler, max - filled, player, true);
+					if (!result.isSuccess()) {
+						break;
+					}
+					int moved = handler.getFluidInTank(index).getAmount() - before;
+					if (moved <= 0) {
+						break;
+					}
+					backpack.extractItem(i, 1, false);
+					filled += moved;
+					ItemStack leftover = result.getResult();
+					if (!leftover.isEmpty()) {
+						ItemStack rest = backpack.insertItem(i, leftover, false);
+						if (!rest.isEmpty()) {
+							player.getInventory().offerOrDrop(rest);
+						}
+					}
+				}
 			}
 		}
 		return filled;

@@ -19,6 +19,8 @@ import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.config.EmiConfig;
+import dev.emi.emi.platform.EmiBackpackReader;
+import dev.emi.emi.platform.EmiClient;
 import dev.emi.emi.platform.EmiFluidFiller;
 import dev.emi.emi.handler.CoercedRecipeHandler;
 import dev.emi.emi.mixin.accessor.CraftingResultSlotAccessor;
@@ -156,6 +158,9 @@ public class EmiRecipeFiller {
 				List<EmiIngredient> ingredients = recipe.getInputs();
 				List<DiscoveredItem> discovered = Lists.newArrayList();
 				Object2IntMap<EmiStack> weightDivider = new Object2IntOpenHashMap<>();
+				// Backpack contents are not slots; only plan with them when the server can extract them.
+				List<ItemStack> backpackStacks = EmiClient.onServer
+					? EmiBackpackReader.contents(MinecraftClient.getInstance().player) : List.of();
 				for (int i = 0; i < ingredients.size(); i++) {
 					List<DiscoveredItem> d = Lists.newArrayList();
 					EmiIngredient ingredient = ingredients.get(i);
@@ -181,6 +186,36 @@ public class EmiRecipeFiller {
 									}
 								}
 								d.add(new DiscoveredItem(stack, ss, ss.getCount(), (int) ingredient.getAmount(), ss.getMaxCount()));
+							}
+						}
+					}
+					if (!backpackStacks.isEmpty()) {
+						for (EmiStack stack : emiStacks) {
+							long available = 0;
+							ItemStack matched = null;
+							for (ItemStack stored : backpackStacks) {
+								if (EmiStack.of(stored).isEqual(stack)) {
+									available += stored.getCount();
+									if (matched == null) {
+										matched = stored;
+									}
+								}
+							}
+							if (available <= 0 || matched == null) {
+								continue;
+							}
+							ItemStack template = matched.copy();
+							boolean merged = false;
+							for (DiscoveredItem di : d) {
+								if (ItemStack.canCombine(di.stack, template)) {
+									di.amount = (int) Math.min((long) di.amount + available, Integer.MAX_VALUE);
+									merged = true;
+									break;
+								}
+							}
+							if (!merged) {
+								d.add(new DiscoveredItem(stack, template, (int) Math.min(available, Integer.MAX_VALUE),
+									(int) ingredient.getAmount(), Integer.MAX_VALUE));
 							}
 						}
 					}

@@ -20,6 +20,7 @@ import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
 import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.platform.EmiBackpackReader;
 import dev.emi.emi.platform.EmiFluidFiller;
 import dev.emi.emi.registry.EmiRecipeFiller;
 import dev.emi.emi.registry.EmiStackList;
@@ -57,6 +58,7 @@ public class EmiPlayerInventory {
 						}
 					}
 					addInventoryFluids(entity);
+					addBackpackContents(entity);
 					return;
 				}
 			}
@@ -67,6 +69,7 @@ public class EmiPlayerInventory {
 			addStack(pInv.main.get(i));
 		}
 		addInventoryFluids(entity);
+		addBackpackContents(entity);
 	}
 
 	public EmiPlayerInventory(List<EmiStack> stacks) {
@@ -80,6 +83,13 @@ public class EmiPlayerInventory {
 			}
 		}
 		addInventoryFluids(MinecraftClient.getInstance().player);
+		addBackpackContents(MinecraftClient.getInstance().player);
+	}
+
+	private void addBackpackContents(PlayerEntity player) {
+		for (ItemStack stack : EmiBackpackReader.contents(player)) {
+			addStack(stack);
+		}
 	}
 
 	private void addInventoryFluids(PlayerEntity player) {
