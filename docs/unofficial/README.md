@@ -16,11 +16,13 @@
 | Forge 启动崩溃修复 | [启动崩溃修复](features/startup-crash-fix.md) | 搜索 `MixinTargetAlreadyLoadedException`、`GlobalMixin` |
 | 多配方树、收起记忆和重置 | [多配方树](features/multiple-recipe-trees.md) | 检查实例目录的 `emi.json` 和 `recipe_trees` |
 | 多目标配方树（最多 5 个目标） | [多配方树](features/multiple-recipe-trees.md) | 检查 `emi.json` 的 `goals` 数组和当前树的目标数量 |
+| 删除配方树确认框 | [多配方树](features/multiple-recipe-trees.md) | 确认框使用 EMI 九宫格面板，「彻底删除」为危险红文字 |
 | 配方树选择列表 | [选择界面](features/recipe-tree-selector-ui.md) | 查看树列表是否出现、按钮状态和点击行为 |
 | 待制作提示按组换算 | [组数提示](features/crafting-reminder-stacks.md) | 查看剩余数量是否达到物品堆叠上限，以及物品是否可堆叠 |
+| 配方树总耗材与节点的组数提示 | [总耗材多出提示](features/recipe-tree-excess.md) | 确认身上数量大于总需求、节点数量达到一组，以及当前树的目标数量 |
 | 配方填充与流体填充 | [配方填充](features/recipe-fill.md) | 先看配置开关“忽略流体材料”、是否打开了机器界面、流体是否在背包容器里 |
 | 精妙背包内容识别与填充 | [精妙背包](features/backpack-contents.md) | 确认背包在随身位置、精妙背包本体服务端也装了、等待一次 2 秒刷新 |
-| 构建及 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务和产物文件名 |
+| 构建、版本线与 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务、产物文件名和 `gradle.properties` 的 `mod_version` |
 
 ## 排错顺序
 
@@ -38,6 +40,9 @@
 - 配方填充修复（单槽数量超过上限导致整份退回）已在 `Sky of Grind` 游戏内确认正常（2026-12-02）。
 - 流体自动填充（背包容器 → 机器输入 tank）和配方树流体库存识别已在 `Sky of Grind` 游戏内确认正常（2026-12-02）。
 - 精妙背包内容识别（背包界面关闭时也能识别物品和流体）与从背包直接自动填充已在 `Sky of Grind` 游戏内确认正常（2026-12-03）。
+- 总耗材多出提示、目标行/节点的组数换算已在 `Sky of Grind` 游戏内确认正常（2026-12-06）。
+- 删除配方树确认框改为 EMI 九宫格面板、「彻底删除」使用危险红文字，已在 `Sky of Grind` 游戏内确认正常（2026-12-06）。
+- 版本线切换为独立语义化版本 `2.0.0`，JAR 更名为 `emi-unofficial-2.0.0-1.20.1-forge.jar`，构建已通过（2026-12-05）。
 - 单目标树沿用原有行为；旧 `emi.json` 的读取兼容以实际加载结果为准。
-- 当前 JAR 文件名为 `emi-1.1.24-1.20.1-forge-unofficial.jar`；内部模组版本仍是 `1.1.24+1.20.1+forge`。
-- 仓库分支 `1.20.1-unofficial` 已推送，最新提交以 `git log` 为准。
+- 当前 JAR 文件名为 `emi-unofficial-2.0.0-1.20.1-forge.jar`；内部模组版本文本为 `2.0.0+1.20.1+forge`，基于上游 EMI 1.1.24。
+- 仓库分支为 `main`，最新提交以 `git log` 为准。

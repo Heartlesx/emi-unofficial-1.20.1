@@ -15,7 +15,7 @@ body:
     attributes:
       label: Mod version
       description: The jar file name you installed
-      placeholder: emi-1.1.24-1.20.1-forge-unofficial.jar
+      placeholder: emi-unofficial-2.0.0-1.20.1-forge.jar
     validations:
       required: true
 

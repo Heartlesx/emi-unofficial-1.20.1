@@ -18,7 +18,7 @@
 
 ## 出问题先看
 
-1. 确认当前实例实际加载的是 `-forge-unofficial.jar`，不是旧的 EMI JAR。
+1. 确认当前实例实际加载的是 `emi-unofficial-<版本>-<Minecraft版本>-forge.jar`，不是旧的 EMI JAR。
 2. 如果列表没有显示，先检查 `emi.json` 中是否有树；列表为空时界面会隐藏列表。
 3. 如果不能切换或删除，检查鼠标是否点在行内或行末按钮上，并确认不是在滚动区域外操作。
 4. 如果按钮状态不对，检查 `BoMScreen.java` 中普通和悬停纹理行，以及 `plan == BoM.tree` 的选中判断。

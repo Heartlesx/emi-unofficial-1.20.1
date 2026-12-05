@@ -14,6 +14,7 @@ Unofficial build of [EMI](https://github.com/emi-fabric/emi) for Minecraft 1.20.
 - `+` button next to "View Recipe Tree" adds the current recipe to the open tree.
 - In crafting mode, goal products are pinned to the top of the sidebar and marked with a blue star.
 - Crafting reminders also show the remaining amount in stacks (e.g. `12 stacks + 3`).
+- Hovering an entry in "Total Cost" shows how much extra you carry (e.g. `314 extra / 4 stacks + 58`), with per-goal needs in multi-goal trees; tree nodes also show stack counts (e.g. `128 / 2 stacks`).
 - Reset shortcut and fold state behave as before; see `docs/unofficial/`.
 
 ### Recipe filling
@@ -38,7 +39,7 @@ Unofficial build of [EMI](https://github.com/emi-fabric/emi) for Minecraft 1.20.
 
 Download the jar from [Releases](https://github.com/Heartlesx/emi-unofficial-1.20.1/releases).
 
-File name: `emi-1.1.24-1.20.1-forge-unofficial.jar`
+File name: `emi-unofficial-2.0.0-1.20.1-forge.jar`
 
 ## Install
 
@@ -81,7 +82,7 @@ $env:RELEASE = '1'
 .\gradlew.bat :forge:remapJar
 ```
 
-Output: `forge/build/libs/emi-1.1.24-1.20.1-forge-unofficial.jar`
+Output: `forge/build/libs/emi-unofficial-2.0.0-1.20.1-forge.jar`
 
 See [`docs/unofficial/build-and-release.md`](docs/unofficial/build-and-release.md) for details.
 
@@ -102,6 +103,7 @@ Modified and repackaged by Extras_RawStyle. Not affiliated with or endorsed by t
 
 - 多棵配方树、收起记忆、最多 5 个目标；合成界面可用 `+` 把当前配方加入当前树。
 - 制作模式下目标产物置顶并带蓝色星标；待制作提示显示“还剩 N 组”。
+- 悬停「总耗材」里的材料会显示比需求多拿了多少（如「多出 314 个 / 4组58个」），多目标树会逐个目标列出需求量；树上节点悬停也会显示「128 个 / 2组」。
 - 修复“尽可能合成”在 GT 机器上有时完全填不进去的问题（每槽数量超过上限被整份退回）。
 - 可选流体填充：关闭“忽略流体材料”后，从背包里的 GT 流体单元/各种桶/原版桶/带流体的超级缸物品抽流体，灌进当前打开的 GT 单方块机器的输入 tank，空容器还回背包。
 - 配方树和待制作提示会把容器里、以及当前打开机器 tank 里的流体算作已有材料。

@@ -11,7 +11,7 @@ authors = "Emi; Extras_RawStyle (unofficial fork)"
 description = '''
 A featureful and accessible item and recipe viewer for Minecraft.
 
-This is an unofficial Forge 1.20.1 build with recipe tree, GregTech fluid filling and Crafting Station fill improvements.
+This is an unofficial Forge 1.20.1 build based on EMI 1.1.24, with recipe tree, GregTech fluid filling and Crafting Station fill improvements.
 It is not affiliated with or endorsed by the EMI team; do not report its bugs to the EMI project.
 '''
 logoFile = "icon.png"

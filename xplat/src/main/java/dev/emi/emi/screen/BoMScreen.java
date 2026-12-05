@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import org.lwjgl.glfw.GLFW;
 
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import dev.emi.emi.EmiPort;
@@ -50,12 +51,12 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.tooltip.TooltipComponent;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -84,6 +85,7 @@ public class BoMScreen extends Screen {
 	private List<Node> nodes = Lists.newArrayList();
 	private List<Cost> costs = Lists.newArrayList();
 	private EmiPlayerInventory playerInv;
+	private Map<EmiIngredient, List<GoalCost>> goalCosts = Maps.newHashMap();
 	private boolean hasRemainders = false;;
 	public HandledScreen<?> old;
 	private int nodeWidth = 0;
@@ -186,6 +188,16 @@ public class BoMScreen extends Screen {
 				
 			costs.clear();
 			BoM.tree.calculateCost();
+			goalCosts.clear();
+			if (BoM.tree.goals.size() > 1) {
+				for (MaterialNode goal : BoM.tree.goals) {
+					TreeCost goalCost = new TreeCost();
+					goalCost.calculate(List.of(goal));
+					Stream.concat(goalCost.costs.values().stream(), goalCost.chanceCosts.values().stream()).forEach(cost ->
+						goalCosts.computeIfAbsent(cost.ingredient, k -> Lists.newArrayList())
+							.add(new GoalCost(goal, cost.getEffectiveAmount())));
+				}
+			}
 
 			List<FlatMaterialCost> treeCosts = Stream.concat(
 				BoM.tree.cost.costs.values().stream(),
@@ -254,6 +266,7 @@ public class BoMScreen extends Screen {
 		} else {
 			nodes = Lists.newArrayList();
 			costs.clear();
+			goalCosts.clear();
 			nodeWidth = 0;
 			nodeHeight = 0;
 			hasRemainders = false;
@@ -490,7 +503,7 @@ public class BoMScreen extends Screen {
 		my = (int) ((my - height / 2) / scale - offY);
 		for (Cost cost : costs) {
 			if (mx >= cost.x && mx < cost.x + 16 && my >= cost.y && my < cost.y + 16) {
-				return new Hover(cost.cost.ingredient);
+				return new Hover(cost.cost.ingredient, cost);
 			}
 		}
 		for (Node node : nodes) {
@@ -767,7 +780,6 @@ public class BoMScreen extends Screen {
 	private static class DeleteRecipeTreeScreen extends Screen {
 		private final BoMScreen parent;
 		private final MaterialTree target;
-		private ButtonWidget cancelButton;
 
 		private DeleteRecipeTreeScreen(BoMScreen parent, MaterialTree target) {
 			super(EmiPort.translatable("screen.emi.recipe_tree"));
@@ -782,34 +794,30 @@ public class BoMScreen extends Screen {
 			int y = height / 2 - 42;
 			int buttonWidth = 94;
 			int buttonY = y + 54;
-			cancelButton = EmiPort.newButton(x + 30, buttonY, buttonWidth, 20,
-				EmiPort.translatable("gui.cancel"), button -> closeWithSound());
-			this.addDrawableChild(cancelButton);
+			this.addDrawableChild(EmiPort.newButton(x + 30, buttonY, buttonWidth, 20,
+				EmiPort.translatable("gui.cancel"), button -> closeWithSound()));
 			this.addDrawableChild(EmiPort.newButton(x + dialogWidth - 30 - buttonWidth, buttonY, buttonWidth, 20,
-				EmiPort.translatable("emi.bom.confirm_delete"), button -> deleteWithSound()));
-			this.setFocused(cancelButton);
+				EmiPort.translatable("emi.bom.confirm_delete").setStyle(Style.EMPTY.withColor(0xFFFF6B6B)),
+				button -> deleteWithSound()));
 		}
 
 		@Override
 		public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 			renderBackgroundTexture(context);
 			context.fill(0, 0, width, height, 0x99000000);
+			EmiDrawContext emi = EmiDrawContext.wrap(context);
 			int dialogWidth = 260;
 			int dialogHeight = 82;
 			int x = (width - dialogWidth) / 2;
 			int y = height / 2 - 42;
-			context.fill(x, y, x + dialogWidth, y + dialogHeight, 0xFF181818);
-			context.fill(x, y, x + dialogWidth, y + 1, 0xFF8099FF);
-			context.fill(x, y + dialogHeight - 1, x + dialogWidth, y + dialogHeight, 0xFF8099FF);
-			context.fill(x, y, x + 1, y + dialogHeight, 0xFF8099FF);
-			context.fill(x + dialogWidth - 1, y, x + dialogWidth, y + dialogHeight, 0xFF8099FF);
-			context.drawCenteredTextWithShadow(textRenderer, EmiPort.translatable("emi.bom.delete_confirm_title"),
+			EmiRenderHelper.drawNinePatch(emi, EmiRenderHelper.BACKGROUND, x, y, dialogWidth, dialogHeight, 0, 0, 4, 1);
+			emi.drawCenteredTextWithShadow(EmiPort.translatable("emi.bom.delete_confirm_title"),
 				width / 2, y + 10, 0xFFFFFFFF);
 			String itemName = target.primaryGoal().ingredient.getEmiStacks().get(0).getName().getString();
 			String message = target.goals.size() > 1
 				? EmiPort.translatable("emi.bom.delete_confirm_multi", itemName, target.goals.size()).getString()
 				: EmiPort.translatable("emi.bom.delete_confirm", itemName).getString();
-			context.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(message, dialogWidth - 24),
+			emi.drawCenteredTextWithShadow(EmiPort.literal(textRenderer.trimToWidth(message, dialogWidth - 24)),
 				width / 2, y + 31, 0xFFCCCCCC);
 			super.render(context, mouseX, mouseY, delta);
 		}
@@ -860,6 +868,16 @@ public class BoMScreen extends Screen {
 		}
 	}
 
+	private static class GoalCost {
+		public final MaterialNode goal;
+		public final long amount;
+
+		public GoalCost(MaterialNode goal, long amount) {
+			this.goal = goal;
+			this.amount = amount;
+		}
+	}
+
 	private class Cost {
 		public FlatMaterialCost cost;
 		public int x, y;
@@ -905,15 +923,29 @@ public class BoMScreen extends Screen {
 		public EmiIngredient stack;
 		public MaterialNode node, resolve;
 		public EmiRecipeCategory category;
+		public Cost cost;
+		public long nodeAmount = -1;
 
 		public Hover(EmiIngredient stack) {
 			this.stack = stack;
+		}
+
+		public Hover(EmiIngredient stack, Cost cost) {
+			this.stack = stack;
+			this.cost = cost;
 		}
 
 		public Hover(EmiIngredient stack, MaterialNode node, MaterialNode resolve) {
 			this.stack = stack;
 			this.node = node;
 			this.resolve = resolve;
+		}
+
+		public Hover(EmiIngredient stack, MaterialNode node, MaterialNode resolve, long nodeAmount) {
+			this.stack = stack;
+			this.node = node;
+			this.resolve = resolve;
+			this.nodeAmount = nodeAmount;
 		}
 
 		public Hover(EmiRecipeCategory category, MaterialNode node) {
@@ -925,10 +957,103 @@ public class BoMScreen extends Screen {
 			this.node = node;
 		}
 
+		private void addCostTooltip(List<TooltipComponent> list) {
+			if (cost == null || cost.remainder || playerInv == null) {
+				return;
+			}
+			FlatMaterialCost material = cost.cost;
+			if (material instanceof ChanceMaterialCost) {
+				return;
+			}
+			List<EmiStack> variants = material.ingredient.getEmiStacks();
+			if (variants.isEmpty() || variants.get(0).getItemStack().isEmpty()) {
+				return;
+			}
+			long need = material.getEffectiveAmount();
+			long have = 0;
+			for (EmiStack owned : playerInv.inventory.values()) {
+				for (EmiStack variant : variants) {
+					if (!variant.isEmpty() && owned.isEqual(variant)) {
+						have += owned.getAmount();
+						break;
+					}
+				}
+			}
+			long excess = have - need;
+			if (excess <= 0) {
+				return;
+			}
+			int stackSize = variants.get(0).getItemStack().getMaxCount();
+			if (stackSize > 1 && excess >= stackSize) {
+				long stacks = excess / stackSize;
+				long rest = excess % stackSize;
+				if (rest == 0) {
+					list.add(EmiTooltipComponents.of(EmiPort.translatable(
+						"tooltip.emi.bom.excess_stacks", excess, stacks).formatted(Formatting.GRAY)));
+				} else {
+					list.add(EmiTooltipComponents.of(EmiPort.translatable(
+						"tooltip.emi.bom.excess_stacks_partial", excess, stacks, rest).formatted(Formatting.GRAY)));
+				}
+			} else {
+				list.add(EmiTooltipComponents.of(EmiPort.translatable(
+					"tooltip.emi.bom.excess", excess).formatted(Formatting.GRAY)));
+			}
+			List<GoalCost> perGoal = goalCosts.get(material.ingredient);
+			if (perGoal != null) {
+				for (GoalCost goalCost : perGoal) {
+					if (goalCost.amount <= 0) {
+						continue;
+					}
+					Text name = goalCost.goal.ingredient.getEmiStacks().get(0).getName();
+					Text amountText = EmiRenderHelper.getAmountText(material.ingredient, goalCost.amount);
+					if (stackSize > 1 && goalCost.amount >= stackSize) {
+						long stacks = goalCost.amount / stackSize;
+						long rest = goalCost.amount % stackSize;
+						if (rest == 0) {
+							list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.bom.excess_goal_stacks",
+								name, goalCost.goal.batches, amountText, stacks).formatted(Formatting.GRAY)));
+						} else {
+							list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.bom.excess_goal_stacks_partial",
+								name, goalCost.goal.batches, amountText, stacks, rest).formatted(Formatting.GRAY)));
+						}
+					} else {
+						list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.bom.excess_goal",
+							name, goalCost.goal.batches, amountText).formatted(Formatting.GRAY)));
+					}
+				}
+			}
+		}
+
+		private void addNodeTooltip(List<TooltipComponent> list) {
+			if (nodeAmount <= 0) {
+				return;
+			}
+			List<EmiStack> variants = stack.getEmiStacks();
+			if (variants.isEmpty() || variants.get(0).getItemStack().isEmpty()) {
+				return;
+			}
+			int stackSize = variants.get(0).getItemStack().getMaxCount();
+			if (stackSize <= 1 || nodeAmount < stackSize) {
+				return;
+			}
+			long stacks = nodeAmount / stackSize;
+			long rest = nodeAmount % stackSize;
+			Text amountText = EmiRenderHelper.getAmountText(stack, nodeAmount);
+			if (rest == 0) {
+				list.add(EmiTooltipComponents.of(EmiPort.translatable(
+					"tooltip.emi.bom.node_stacks", amountText, stacks).formatted(Formatting.GRAY)));
+			} else {
+				list.add(EmiTooltipComponents.of(EmiPort.translatable(
+					"tooltip.emi.bom.node_stacks_partial", amountText, stacks, rest).formatted(Formatting.GRAY)));
+			}
+		}
+
 		public boolean drawTooltip(Screen screen, EmiDrawContext context, int mouseX, int mouseY) {
 			if (stack != null) {
 				List<TooltipComponent> list = Lists.newArrayList();
 				list.addAll(stack.getTooltip());
+				addCostTooltip(list);
+				addNodeTooltip(list);
 				if (EmiInput.isShiftDown()) {
 					getAutoResolutions(this, (stack, recipe) -> {
 						if (node == null || recipe != node.recipe) {
@@ -1085,7 +1210,7 @@ public class BoMScreen extends Screen {
 				imx -= 11;
 			}
 			if (imx >= x - 8 + midOffset && imx < x + 8 + midOffset && mouseY >= y - 8 && mouseY < y + 8) {
-				return new Hover(node.ingredient, node, resolution);
+				return new Hover(node.ingredient, node, resolution, chance.chanced() ? -1 : amount);
 			}
 			int lx = x - width / 2;
 			int ly = y - 11;

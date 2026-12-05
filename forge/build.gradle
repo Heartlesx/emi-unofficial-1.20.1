@@ -89,7 +89,7 @@ shadowJar {
 remapJar {
 	inputFile.set shadowJar.archiveFile
 	dependsOn shadowJar
-	archiveFileName = "${rootProject.archives_base_name}-${rootProject.mod_version}-${rootProject.minecraft_version}-forge-unofficial.jar"
+	archiveFileName = "${rootProject.archives_base_name}-unofficial-${rootProject.mod_version}-${rootProject.minecraft_version}-forge.jar"
 }
 
 tasks.named('sourcesJar', Jar).configure { Jar jar ->

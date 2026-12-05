@@ -23,16 +23,22 @@ $env:RELEASE = '1'
 ## 命名规则
 
 ```text
-emi-<EMI版本>-<Minecraft版本>-forge-unofficial.jar
+emi-unofficial-<版本>-<Minecraft版本>-forge.jar
 ```
 
 当前例子：
 
 ```text
-emi-1.1.24-1.20.1-forge-unofficial.jar
+emi-unofficial-2.0.0-1.20.1-forge.jar
 ```
 
-文件名为便于区分非官方包，使用连字符；JAR 内部 `mods.toml` 版本仍按 Gradle 项目版本，例如 `1.1.24+1.20.1+forge`。改版本时不要把文件名变化误认为内部模组版本变化。
+版本号从 `2.0.0` 起独立编号，不再跟随上游 EMI 的 `1.1.24`：
+
+- 加功能：次版本 +1，例如 `2.0.0` → `2.1.0`。
+- 修 bug：修订号 +1，例如 `2.1.0` → `2.1.1`。
+- 上游基版（当前为 EMI 1.1.24）写在 `mods.toml` 的描述和 Release 说明里，不写进版本号。
+
+文件名与内部版本同源：`gradle.properties` 的 `mod_version` 同时决定 JAR 文件名和 `mods.toml` 版本。当前内部版本为 `2.0.0+1.20.1+forge`。升版本只改 `mod_version` 一处。
 
 ## 出问题先看
 
