@@ -24,6 +24,10 @@
 | 精妙背包内容识别与填充 | [精妙背包](features/backpack-contents.md) | 确认背包在随身位置、精妙背包本体服务端也装了、等待一次 2 秒刷新 |
 | 构建、版本线与 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务、产物文件名和 `gradle.properties` 的 `mod_version` |
 
+## 使用指南
+
+- [在 ATM9 Expert 里手动安装 EMI 并与 JEI 共存](atm9e-emi-guide.md)：关闭 JEI/neiaddon 覆盖层、开启 EMI 作弊取物、解决 A 键收藏冲突。
+
 ## 排错顺序
 
 1. 先确认启动器运行的实例目录，以及其中实际加载的 EMI JAR。
@@ -43,6 +47,7 @@
 - 总耗材多出提示、目标行/节点的组数换算已在 `Sky of Grind` 游戏内确认正常（2026-12-06）。
 - 删除配方树确认框改为 EMI 九宫格面板、「彻底删除」使用危险红文字，已在 `Sky of Grind` 游戏内确认正常（2026-12-06）。
 - 版本线切换为独立语义化版本 `2.0.0`，JAR 更名为 `emi-unofficial-2.0.0-1.20.1-forge.jar`，构建已通过（2026-12-05）。
+- 在 ATM9 Expert 中手动安装 EMI 并与 JEI 共存（关闭 JEI/neiaddon 覆盖层、EMI 作弊取物、A 键收藏）已由用户实机确认正常（2026-12-06）。
 - 单目标树沿用原有行为；旧 `emi.json` 的读取兼容以实际加载结果为准。
 - 当前 JAR 文件名为 `emi-unofficial-2.0.0-1.20.1-forge.jar`；内部模组版本文本为 `2.0.0+1.20.1+forge`，基于上游 EMI 1.1.24。
 - 仓库分支为 `main`，最新提交以 `git log` 为准。
