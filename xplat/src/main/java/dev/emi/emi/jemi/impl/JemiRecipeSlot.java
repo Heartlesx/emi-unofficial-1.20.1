@@ -21,6 +21,7 @@ import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.registry.tag.TagKey;
 
 @SuppressWarnings("unchecked")
 public class JemiRecipeSlot implements IRecipeSlotView {
@@ -77,6 +78,19 @@ public class JemiRecipeSlot implements IRecipeSlotView {
 	@Override
 	public Stream<ITypedIngredient<?>> getAllIngredients() {
 		return stack.getEmiStacks().stream().map(JemiUtil::getTyped).filter(Optional::isPresent).map(Optional::get);
+	}
+
+	// Not present in the JEI version EMI compiles against, required by newer JEI versions.
+	public List<ITypedIngredient<?>> getAllIngredientsList() {
+		return getAllIngredients().toList();
+	}
+
+	public Stream<ITypedIngredient<?>> getDisplayedIngredients() {
+		return getDisplayedIngredient().stream();
+	}
+
+	public Optional<TagKey<?>> getTagKey() {
+		return Optional.empty();
 	}
 
 	@Override
