@@ -13,6 +13,8 @@ import dev.emi.emi.api.stack.EmiStack;
 
 public class MaterialTree {
 	public List<MaterialNode> goals = Lists.newArrayList();
+	// Legacy single-goal field kept in sync with goals for mods compiled against EMI 1.1.x.
+	public MaterialNode goal;
 	public TreeCost cost = new TreeCost();
 	public Map<EmiIngredient, EmiRecipe> resolutions = Maps.newHashMap();
 	public Map<EmiIngredient, String> missingResolutions = Maps.newHashMap();
@@ -39,6 +41,10 @@ public class MaterialTree {
 		return goals.isEmpty() ? null : goals.get(0);
 	}
 
+	public void syncGoalAlias() {
+		goal = primaryGoal();
+	}
+
 	public MaterialNode addGoal(EmiRecipe recipe, EmiStack output) {
 		MaterialNode goal = new MaterialNode(output);
 		if (recipe != null) {
@@ -46,6 +52,7 @@ public class MaterialTree {
 			resolutions.put(goal.ingredient, recipe);
 		}
 		goals.add(goal);
+		syncGoalAlias();
 		recalculate();
 		return goal;
 	}
@@ -61,6 +68,7 @@ public class MaterialTree {
 
 	public void removeGoal(MaterialNode goal) {
 		goals.remove(goal);
+		syncGoalAlias();
 		recalculate();
 	}
 

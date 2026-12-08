@@ -16,13 +16,17 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.ItemStack;
 
 /**
- * Restores EMI on AE2's crafting plan screen. That screen is a HandledScreen whose
- * menu has no slots, so EmiScreenBase treats it as empty, and AE2's generic stack
- * provider reports plan entries with amount 0, which EMI considers empty.
+ * Restores EMI on AE2's crafting plan and crafting status screens. Both are
+ * HandledScreens whose menus have no slots, so EmiScreenBase treats them as empty,
+ * and AE2's generic stack provider reports table entries with amount 0, which EMI
+ * considers empty.
  */
 @EmiEntrypoint
 public class Ae2CraftConfirmPlugin implements EmiPlugin {
-	private static final String CRAFT_CONFIRM_SCREEN = "appeng.client.gui.me.crafting.CraftConfirmScreen";
+	private static final String[] CRAFTING_SCREENS = {
+		"appeng.client.gui.me.crafting.CraftConfirmScreen",
+		"appeng.client.gui.me.crafting.CraftingStatusScreen"
+	};
 	private static Method getStackUnderMouse;
 	private static Method stackWithBoundsStack;
 	private static Method genericStackWhat;
@@ -38,10 +42,10 @@ public class Ae2CraftConfirmPlugin implements EmiPlugin {
 			return;
 		}
 		try {
-			Class<?> screenClass = Class.forName(CRAFT_CONFIRM_SCREEN);
+			Class<?> baseScreenClass = Class.forName("appeng.client.gui.AEBaseScreen");
 			Class<?> stackWithBoundsClass = Class.forName("appeng.client.gui.StackWithBounds");
 			Class<?> genericStackClass = Class.forName("appeng.api.stacks.GenericStack");
-			getStackUnderMouse = screenClass.getMethod("getStackUnderMouse", double.class, double.class);
+			getStackUnderMouse = baseScreenClass.getMethod("getStackUnderMouse", double.class, double.class);
 			stackWithBoundsStack = stackWithBoundsClass.getMethod("stack");
 			genericStackWhat = genericStackClass.getMethod("what");
 			itemKeyClass = Class.forName("appeng.api.stacks.AEItemKey");
@@ -54,9 +58,15 @@ public class Ae2CraftConfirmPlugin implements EmiPlugin {
 					break;
 				}
 			}
-			Class<Screen> screen = (Class<Screen>) screenClass;
-			registry.addScreenBoundsProvider(screen, Ae2CraftConfirmPlugin::getBounds);
-			registry.addStackProvider(screen, new Provider());
+			for (String name : CRAFTING_SCREENS) {
+				try {
+					Class<Screen> screen = (Class<Screen>) Class.forName(name);
+					registry.addScreenBoundsProvider(screen, Ae2CraftConfirmPlugin::getBounds);
+					registry.addStackProvider(screen, new Provider());
+				} catch (Throwable t) {
+					EmiLog.warn("AE2 crafting screen " + name + " is unavailable: " + t);
+				}
+			}
 		} catch (Throwable t) {
 			EmiLog.warn("AE2 crafting plan integration is unavailable: " + t);
 		}

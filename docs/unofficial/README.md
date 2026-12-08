@@ -22,7 +22,8 @@
 | 配方树总耗材与节点的组数提示 | [总耗材多出提示](features/recipe-tree-excess.md) | 确认身上数量大于总需求、节点数量达到一组，以及当前树的目标数量 |
 | 配方填充与流体填充 | [配方填充](features/recipe-fill.md) | 先看配置开关“忽略流体材料”、是否打开了机器界面、流体是否在背包容器里 |
 | 精妙背包内容识别与填充 | [精妙背包](features/backpack-contents.md) | 确认背包在随身位置、精妙背包本体服务端也装了、等待一次 2 秒刷新 |
-| AE2 合成计划界面的 EMI 支持 | [AE2 合成计划](features/ae2-crafting-plan.md) | 确认界面是 `CraftConfirmScreen`，看日志里是否有 AE2 集成不可用的警告 |
+| 配方树 goal 字段兼容 | [goal 兼容](features/bom-goal-field-compat.md) | 打开配方树崩溃、日志出现 `NoSuchFieldError: goal` 时先看这里 |
+| AE2 合成计划/合成状态界面的 EMI 支持 | [AE2 合成界面](features/ae2-crafting-plan.md) | 确认界面是 `CraftConfirmScreen` 或 `CraftingStatusScreen`，看日志里是否有 AE2 集成不可用的警告 |
 | 构建、版本线与 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务、产物文件名和 `gradle.properties` 的 `mod_version` |
 
 ## 使用指南

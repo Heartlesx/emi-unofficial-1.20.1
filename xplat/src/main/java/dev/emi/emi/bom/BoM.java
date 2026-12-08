@@ -274,6 +274,7 @@ public class BoM {
 				}
 				if (loadedTree.goals.isEmpty()) return null;
 			}
+			loadedTree.syncGoalAlias();
 			for (MaterialNode goal : loadedTree.goals) {
 				if (goal.recipe != null) {
 					loadedTree.resolutions.put(goal.ingredient, goal.recipe);
