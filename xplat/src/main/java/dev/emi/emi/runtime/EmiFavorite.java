@@ -158,6 +158,8 @@ public class EmiFavorite implements EmiIngredient, Batchable {
 		public final long total;
 		// Marks a step that is one of the tree's goals rather than a sub-recipe
 		public boolean goal;
+		// True when the carried items fall short but the open storage network could cover it
+		public boolean networkCovered;
 
 		public Synthetic(EmiRecipe recipe, long batches, long amount, long total, int state) {
 			super(recipe.getOutputs().get(0), recipe);
@@ -231,7 +233,9 @@ public class EmiFavorite implements EmiIngredient, Batchable {
 				}
 			}
 			if (state == 0) {
-				list.add(TooltipComponent.of(EmiPort.translatable("tooltip.emi.synfav.uncraftable").asOrderedText()));
+				if (!networkCovered) {
+					list.add(TooltipComponent.of(EmiPort.translatable("tooltip.emi.synfav.uncraftable").asOrderedText()));
+				}
 			} else if (state == 1) {
 				list.add(TooltipComponent.of(EmiPort.translatable("tooltip.emi.synfav.partially_craftable").asOrderedText()));
 				if (craftKey != null) {
@@ -242,6 +246,9 @@ public class EmiFavorite implements EmiIngredient, Batchable {
 				if (craftKey != null) {
 					list.add(TooltipComponent.of(EmiPort.translatable("tooltip.emi.synfav.craft_all", craftKey, batches).asOrderedText()));
 				}
+			}
+			if (networkCovered) {
+				list.add(TooltipComponent.of(EmiPort.translatable("tooltip.emi.synfav.network_cover").formatted(Formatting.GOLD).asOrderedText()));
 			}
 			return list;
 		}

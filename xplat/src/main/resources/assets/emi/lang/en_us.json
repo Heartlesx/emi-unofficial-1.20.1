@@ -274,6 +274,7 @@
   "tooltip.emi.synfav.uncraftable": "Unable to craft §cany§r batches",
   "tooltip.emi.synfav.partially_craftable": "Able to craft §dsome§r batches",
   "tooltip.emi.synfav.fully_craftable": "Able to craft §aall %s§r batches",
+  "tooltip.emi.synfav.network_cover": "Shortfall can be filled from the open network",
   "tooltip.emi.synfav.craft_some": "Press %s to craft as many as possible",
   "tooltip.emi.synfav.craft_all": "Press %s to craft all §9%s§r batches",
 
@@ -283,13 +284,14 @@
   "tooltip.emi.bom.excess_stacks": "Excess %s / %s stacks",
   "tooltip.emi.bom.excess_stacks_partial": "Excess %s / %s stacks + %s",
   "tooltip.emi.bom.excess_goal": "%s ×%s needs %s",
+  "tooltip.emi.bom.cost_network": "In network: %s",
   "tooltip.emi.bom.excess_goal_stacks": "%s ×%s needs %s / %s stacks",
   "tooltip.emi.bom.excess_goal_stacks_partial": "%s ×%s needs %s / %s stacks + %s",
   "tooltip.emi.bom.node_stacks": "%s / %s stacks",
   "tooltip.emi.bom.node_stacks_partial": "%s / %s stacks + %s",
   "tooltip.emi.bom.mode.view": "§6Viewing§r recipe tree",
   "tooltip.emi.bom.mode.craft": "§6Crafting§r recipe tree\nProgress will be shown in recipe tree\n§bSynthetic favorites§r added to sidebar",
-  "tooltip.emi.bom.help": "The recipe tree shows the process and base cost of a recipe\nUse the list in the upper left to switch or archive trees; up to 10 can be shown at once\nArchived trees are remembered and restored when you open the same item again\nUse the Forget Current Recipe Tree bind in EMI settings and confirm to clear its memory\nPress §6[Ctrl + C]§r to clear the canvas without deleting the tree\nThe display can be panned and zoomed\n\nLeft click a node to choose a recipe to assign to it\nHold §6[shift]§r to automatically pick based on your inventory\n\nRight click a recipe node to fold it temporarily\nHold §6[shift]§r to clear the recipe\n\nThe initial tree state is controlled by default recipes\nA button next to recipes can set default recipe preferences\n\nThe toggle by total cost can be used to help craft a recipe tree\nWhile crafting, materials that need to be collected will be displayed\n§bSynthetic favorites§r will be added to the favorites sidebar that\nwill show incomplete steps and can be used to craft",
+  "tooltip.emi.bom.help": "The recipe tree shows the process and base cost of a recipe\nUse the list in the upper left to switch or archive trees; up to 10 can be shown at once\nArchived trees are remembered and restored when you open the same item again\nUse the Forget Current Recipe Tree bind in EMI settings and confirm to clear its memory\nPress §6[Ctrl + C]§r to clear the canvas without deleting the tree\nThe display can be panned and zoomed\n\nLeft click a node to choose a recipe to assign to it\nHold §6[shift]§r to automatically pick based on your inventory\n\nRight click a recipe node to fold it temporarily\nHold §6[shift]§r to clear the recipe\n\nThe initial tree state is controlled by default recipes\nA button next to recipes can set default recipe preferences\n\nThe toggle by total cost can be used to help craft a recipe tree\nWhile crafting, materials that need to be collected will be displayed\n§6Orange§r numbers can be covered by the open network; §cred§r ones cannot\n§bSynthetic favorites§r will be added to the favorites sidebar that\nwill show incomplete steps and can be used to craft",
   
   "tooltip.emi.fluid_interaction.basalt.soul_soil": "Below lava",
   "tooltip.emi.fluid_interaction.basalt.blue_ice": "Adjacent to lava",

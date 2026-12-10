@@ -36,7 +36,7 @@ public class RecipeDisplay {
 		this.recipe = recipe;
 		width = recipe.getDisplayWidth();
 		height = recipe.getDisplayHeight();
-		if (EmiRecipeFiller.isSupported(recipe) && EmiConfig.recipeFillButton) {
+		if (EmiRecipeFiller.isSupportedOnCurrentScreen(recipe) && EmiConfig.recipeFillButton) {
 			rightButtons.add(ButtonType.FILL);
 		}
 		if (recipe.supportsRecipeTree()) {

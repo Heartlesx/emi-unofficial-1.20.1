@@ -22,6 +22,7 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.platform.EmiBackpackReader;
 import dev.emi.emi.platform.EmiFluidFiller;
+import dev.emi.emi.platform.EmiNetworkReader;
 import dev.emi.emi.registry.EmiRecipeFiller;
 import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.runtime.EmiFavorite;
@@ -39,10 +40,17 @@ public class EmiPlayerInventory {
 	private final Comparison none = Comparison.DEFAULT_COMPARISON;
 	private final Comparison strict = EmiPort.compareStrict();
 	public Map<EmiStack, EmiStack> inventory = Maps.newHashMap();
+	/**
+	 * Stock of the storage network behind the open screen (AE2 ME terminals). Kept separate from
+	 * {@link #inventory} so that the craftables sidebar still only lists what the player carries;
+	 * the recipe tree, missing-ingredient overlays and fill button do consider it.
+	 */
+	private Map<EmiStack, EmiStack> external = Map.of();
 	
 	@Deprecated
 	@ApiStatus.Internal
 	public EmiPlayerInventory(PlayerEntity entity) {
+		external = EmiNetworkReader.contents();
 		HandledScreen<?> screen = EmiApi.getHandledScreen();
 		if (screen != null && screen.getScreenHandler() != null) {
 			if (screen.getScreenHandler().getCursorStack() != null) {
@@ -73,6 +81,7 @@ public class EmiPlayerInventory {
 	}
 
 	public EmiPlayerInventory(List<EmiStack> stacks) {
+		external = EmiNetworkReader.contents();
 		for (EmiStack stack : stacks) {
 			addStack(stack);
 		}
@@ -130,7 +139,9 @@ public class EmiPlayerInventory {
 		HandledScreen screen = EmiApi.getHandledScreen();
 		List<EmiRecipeHandler> handlers = EmiRecipeFiller.getAllHandlers(screen);
 		if (!handlers.isEmpty()) {
-			EmiCraftContext context = new EmiCraftContext(screen, this, EmiCraftContext.Type.CRAFTABLE);
+			// The craftables sidebar keeps its carried-only behaviour; the network hint lives in
+			// the recipe tree instead.
+			EmiCraftContext context = new EmiCraftContext(screen, carriedOnly(), EmiCraftContext.Type.CRAFTABLE);
 			return r -> {
 				for (int i = 0; i < handlers.size(); i++) {
 					EmiRecipeHandler handler = handlers.get(i);
@@ -177,15 +188,12 @@ public class EmiPlayerInventory {
 			}
 			for (EmiStack stack : ingredient.getEmiStacks()) {
 				long desired = stack.getAmount();
-				if (inventory.containsKey(stack)) {
-					EmiStack identity = inventory.get(stack);
-					long alreadyUsed = used.getOrDefault(identity, 0);
-					long available = identity.getAmount() - alreadyUsed;
-					if (available >= desired) {
-						used.put(identity, desired + alreadyUsed);
-						states.add(true);
-						continue outer;
-					}
+				long alreadyUsed = used.getOrDefault(stack, 0);
+				long available = getAvailableAmount(stack) - alreadyUsed;
+				if (available >= desired) {
+					used.put(stack, desired + alreadyUsed);
+					states.add(true);
+					continue outer;
 				}
 			}
 			states.add(false);
@@ -198,6 +206,22 @@ public class EmiPlayerInventory {
 	}
 
 	public boolean canCraft(EmiRecipe recipe, long amount) {
+		return canCraft(recipe, amount, true);
+	}
+
+	/**
+	 * Same as {@link #canCraft(EmiRecipe, long)}, but ignores the open network's stock so the
+	 * result matches the carried-only recipe tree progress.
+	 */
+	public boolean canCraftCarried(EmiRecipe recipe) {
+		return canCraftCarried(recipe, 1);
+	}
+
+	public boolean canCraftCarried(EmiRecipe recipe, long amount) {
+		return canCraft(recipe, amount, false);
+	}
+
+	private boolean canCraft(EmiRecipe recipe, long amount, boolean includeNetwork) {
 		Object2LongMap<EmiStack> used = new Object2LongOpenHashMap<>();
 		outer:
 		for (EmiIngredient ingredient : recipe.getInputs()) {
@@ -209,19 +233,59 @@ public class EmiPlayerInventory {
 			}
 			for (EmiStack stack : ingredient.getEmiStacks()) {
 				long desired = stack.getAmount() * amount;
-				if (inventory.containsKey(stack)) {
-					EmiStack identity = inventory.get(stack);
-					long alreadyUsed = used.getOrDefault(identity, 0);
-					long available = identity.getAmount() - alreadyUsed;
-					if (available >= desired) {
-						used.put(identity, desired + alreadyUsed);
-						continue outer;
-					}
+				long alreadyUsed = used.getOrDefault(stack, 0);
+				if (getAvailableAmount(stack, includeNetwork) - alreadyUsed >= desired) {
+					used.put(stack, desired + alreadyUsed);
+					continue outer;
 				}
 			}
 			return false;
 		}
 		return true;
+	}
+
+	private long getAvailableAmount(EmiStack stack) {
+		return getAvailableAmount(stack, true);
+	}
+
+	private long getAvailableAmount(EmiStack stack, boolean includeNetwork) {
+		long amount = 0;
+		EmiStack own = inventory.get(stack);
+		if (own != null) {
+			amount += own.getAmount();
+		}
+		if (includeNetwork) {
+			EmiStack network = external.get(stack);
+			if (network != null) {
+				amount += network.getAmount();
+			}
+		}
+		return amount;
+	}
+
+	/**
+	 * A view sharing the carried items but without the network stock. The craftables sidebar and
+	 * synthetic favorites use this so their state stays consistent with the recipe tree.
+	 */
+	public EmiPlayerInventory carriedOnly() {
+		EmiPlayerInventory view = new EmiPlayerInventory();
+		view.inventory = inventory;
+		return view;
+	}
+
+	private EmiPlayerInventory() {
+	}
+
+	public boolean hasStack(EmiStack stack) {
+		return getAvailableAmount(stack) > 0;
+	}
+
+	/**
+	 * The open network's stock. Used for display only: the recipe tree counts carried items
+	 * so that its material list still works as a list of things to fetch.
+	 */
+	public Iterable<EmiStack> getNetworkStacks() {
+		return external.values();
 	}
 
 	public boolean isEqual(EmiPlayerInventory other) {

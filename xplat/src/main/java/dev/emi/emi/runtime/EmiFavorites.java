@@ -267,14 +267,17 @@ public class EmiFavorites {
 			return;
 		}
 		int state = 0;
-		if (inv.canCraft(recipe, batch)) {
+		if (inv.canCraftCarried(recipe, batch)) {
 			state = 2;
-		} else if (inv.canCraft(recipe)) {
+		} else if (inv.canCraftCarried(recipe)) {
 			state = 1;
 		}
 		EmiFavorite.Synthetic favorite = new EmiFavorite.Synthetic(recipe, batch, amount,
 			originalAmounts.getOrDefault(recipe, amount), state);
 		favorite.goal = goal;
+		// The state is carried-only to match the recipe tree; if the shortfall can be covered by
+		// the open network, say so instead of claiming the materials are at hand.
+		favorite.networkCovered = state != 2 && inv.canCraft(recipe, batch);
 		syntheticFavorites.add(favorite);
 	}
 

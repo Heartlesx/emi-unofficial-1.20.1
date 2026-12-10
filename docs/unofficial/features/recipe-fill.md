@@ -15,6 +15,18 @@
 - 带流体输入的配方（例如电路组装机 6 物品 + 72mB 焊锡）：发给服务端的物品清单会裁掉流体占位项，和机器的物品输入槽对齐。之前清单比槽位多一项，服务端校验不过会整段跳过，表现就是“只灌流体、物品一个都不进”。
 - 一次最多填到槽位放得下为止；目标批次更多时再点一次。
 
+### 填充按钮显示条件
+
+配方页上的填充按钮只在该配方能被**当前打开的界面**填充时才显示（`EmiRecipeFiller.isSupportedOnCurrentScreen`）。例如在 AE 合成终端里打开组装机/搅拌机/压模机配方时不会再显示按钮（之前显示的是灰的「不适用」，点了也没反应），终端里只显示原版合成配方；在 GT 机器界面里打开 GT 配方仍正常显示。没有打开任何容器界面时退回原来的全局判断。
+
+这样做是为了避免“对着明明需要在组装机里做的物品，在合成终端里尝试填充”的误解：AE 合成终端没有非合成配方的处理器，填充能力只属于对应机器界面。
+
+### 不会自动换成别的配方
+
+合成侧栏的待制作提示/收藏条目如果绑定了具体配方（例如配方树里给目标选的是组装机配方），而这个配方在当前界面填不了，现在**直接不填**，不会再退回“默认优选配方”去填同物品的另一个配方。
+
+之前的行为是：选中的组装机配方在 AE 合成终端里失败后，兜底逻辑会用同一物品的工作台配方再试一次，结果就是“我明明选了组装机，合成格却按工作台配方填好了”。现在填不了就什么都不做；只有在条目本身没有绑定配方时，才会按默认优选配方填充。
+
 ### 流体填充
 
 开关是 EMI 配置里的 `ui.ignore-fluid-ingredients`（默认 `true`，即只填物品）。
@@ -60,6 +72,9 @@
 - 私有网络通道：[EmiFluidNetworking.java](../../../forge/src/main/java/dev/emi/emi/platform/forge/EmiFluidNetworking.java)
 - 开关字段：[EmiConfig.java](../../../xplat/src/main/java/dev/emi/emi/config/EmiConfig.java) 的 `ui.ignore-fluid-ingredients`
 - 合成站处理器：[CraftingStationRecipeHandler.java](../../../xplat/src/main/java/dev/emi/emi/handler/CraftingStationRecipeHandler.java)，在 [VanillaPlugin.java](../../../xplat/src/main/java/dev/emi/emi/VanillaPlugin.java) 的 `register` 里按菜单 id 注册
+- 填充按钮只在当前界面能执行的配方上显示：[EmiRecipeFiller.java](../../../xplat/src/main/java/dev/emi/emi/registry/EmiRecipeFiller.java) 的 `isSupportedOnCurrentScreen`，由 [RecipeDisplay.java](../../../xplat/src/main/java/dev/emi/emi/screen/RecipeDisplay.java) 构造按钮时调用
+- 不自动改填别的配方：[EmiScreenManager.java](../../../xplat/src/main/java/dev/emi/emi/screen/EmiScreenManager.java) 的 `stackInteraction`，条目自带配方时不再走“默认优选配方”兜底
+- 待制作提示的随身/网络口径：[EmiFavorites.java](../../../xplat/src/main/java/dev/emi/emi/runtime/EmiFavorites.java) 的 `addSyntheticRecipe`、[EmiFavorite.java](../../../xplat/src/main/java/dev/emi/emi/runtime/EmiFavorite.java) 的 `Synthetic.networkCovered`、[EmiPlayerInventory.java](../../../xplat/src/main/java/dev/emi/emi/api/recipe/EmiPlayerInventory.java) 的 `canCraftCarried` / `carriedOnly`
 
 ## 出问题先看
 
@@ -70,10 +85,13 @@
 5. 机器 tank 里已有别的流体时不会灌，先清空或换机器。
 6. 流体不够时只按能支持的批数填物品，不会把 tank 灌满。
 7. 只在 Forge 1.20.1 验证过；Fabric/NeoForge 未验证。
+8. 组装机/搅拌机/压模机这类机器配方在 AE 合成终端里**没有填充按钮**是预期行为，要站在对应机器界面里填充。
+9. 配方树和待制作提示的缺料数只按随身计算；橙色表示缺口可由当前 AE 网络补足，红色表示网络也不够（详见 [AE 终端网络库存](ae-terminal-network-stock.md)）。
 
 ## 验证和限制
 
 - Forge 1.20.1 `:forge:remapJar` 构建已通过（2026-12-02）。
+- 填充按钮显示条件和“不替换配方”行为已在 `Sky of Grind` 游戏内确认正常（2026-12-10）。
 - 用户在 `Sky of Grind` 游戏内确认（2026-12-02）：
   - 组装机 32 批 × 每批 8 个可以正常填进机器，不再整份退回；
   - 搅拌机带流体的配方能从背包里的超级缸物品/流体单元抽水灌进机器输入 tank；

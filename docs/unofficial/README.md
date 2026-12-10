@@ -21,9 +21,11 @@
 | 待制作提示按组换算 | [组数提示](features/crafting-reminder-stacks.md) | 查看剩余数量是否达到物品堆叠上限，以及物品是否可堆叠 |
 | 配方树总耗材与节点的组数提示 | [总耗材多出提示](features/recipe-tree-excess.md) | 确认身上数量大于总需求、节点数量达到一组，以及当前树的目标数量 |
 | 配方填充与流体填充 | [配方填充](features/recipe-fill.md) | 先看配置开关“忽略流体材料”、是否打开了机器界面、流体是否在背包容器里 |
+| 填充按钮显示与配方不替换 | [配方填充](features/recipe-fill.md) | 机器配方在合成终端里不显示填充按钮；选中的配方填不了时不会自动改填别的配方 |
 | 精妙背包内容识别与填充 | [精妙背包](features/backpack-contents.md) | 确认背包在随身位置、精妙背包本体服务端也装了、等待一次 2 秒刷新 |
 | 配方树 goal 字段兼容 | [goal 兼容](features/bom-goal-field-compat.md) | 打开配方树崩溃、日志出现 `NoSuchFieldError: goal` 时先看这里 |
 | AE2 合成计划/合成状态界面的 EMI 支持 | [AE2 合成界面](features/ae2-crafting-plan.md) | 确认界面是 `CraftConfirmScreen` 或 `CraftingStatusScreen`，看日志里是否有 AE2 集成不可用的警告 |
+| AE 终端网络库存提示 | [AE 终端网络库存](features/ae-terminal-network-stock.md) | 总耗材橙色=随身不够但网络可补，红色=网络也不够；待制作提示的绿色只代表随身材料够 |
 | 构建、版本线与 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务、产物文件名和 `gradle.properties` 的 `mod_version` |
 
 ## 使用指南
@@ -50,6 +52,9 @@
 - 删除配方树确认框改为 EMI 九宫格面板、「彻底删除」使用危险红文字，已在 `Sky of Grind` 游戏内确认正常（2026-12-06）。
 - 版本线切换为独立语义化版本 `2.0.0`，JAR 更名为 `emi-unofficial-2.0.0-1.20.1-forge.jar`，构建已通过（2026-12-05）。
 - 在 ATM9 Expert 中手动安装 EMI 并与 JEI 共存（关闭 JEI/neiaddon 覆盖层、EMI 作弊取物、A 键收藏）已由用户实机确认正常（2026-12-06）。
+- AE2 终端网络库存提示（总耗材橙色=随身不够但网络可补、红色=都不够；待制作提示只按随身判断，缺口可由网络补足时显示橙色提示）已在 `Sky of Grind` 游戏内确认正常（2026-12-10）。
+- 填充按钮只在当前界面能执行的配方上显示（组装机等机器配方在合成终端里不再出现按钮）、侧栏待制作提示不再自动改填其它配方，已在 `Sky of Grind` 游戏内确认正常（2026-12-10）。
+- `:forge:remapJar` 构建通过（2026-12-10）。
 - 单目标树沿用原有行为；旧 `emi.json` 的读取兼容以实际加载结果为准。
-- 当前 JAR 文件名为 `emi-unofficial-2.0.0-1.20.1-forge.jar`；内部模组版本文本为 `2.0.0+1.20.1+forge`，基于上游 EMI 1.1.24。
+- 当前 JAR 文件名为 `emi-unofficial-2.1.2-1.20.1-forge.jar`；内部模组版本文本为 `2.1.2+1.20.1+forge`，基于上游 EMI 1.1.24。
 - 仓库分支为 `main`，最新提交以 `git log` 为准。

@@ -4,6 +4,7 @@ import dev.emi.emi.network.EmiNetwork;
 import dev.emi.emi.network.PingS2CPacket;
 import dev.emi.emi.platform.EmiBackpackReader;
 import dev.emi.emi.platform.EmiMain;
+import dev.emi.emi.platform.EmiNetworkReader;
 import dev.emi.emi.registry.EmiCommands;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraftforge.common.MinecraftForge;
@@ -20,6 +21,7 @@ public class EmiForge {
 		EmiPacketHandler.init();
 		EmiFluidNetworking.init();
 		EmiBackpackReader.set(new ForgeBackpackReader());
+		EmiNetworkReader.set(new ForgeNetworkReader());
 		EmiNetwork.initServer((player, packet) -> {
 			EmiPacketHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
 		});

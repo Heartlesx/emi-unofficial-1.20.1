@@ -1247,11 +1247,17 @@ public class EmiScreenManager {
 				EmiApi.viewRecipeTree();
 				return true;
 			}
-			Supplier<EmiRecipe> supplier = () -> {
-				return EmiUtil.getPreferredRecipe(ingredient, lastPlayerInventory, true);
-			};
-			if (craftInteraction(ingredient, supplier, stack, function)) {
-				return true;
+			// Only fall back to a preferred recipe when the stack has no recipe context of its
+			// own. A synthetic favorite already refers to a specific recipe (for example the one
+			// chosen in the recipe tree); if that recipe cannot be filled in the open screen,
+			// substituting another recipe would silently craft something the player did not pick.
+			if (context == null) {
+				Supplier<EmiRecipe> supplier = () -> {
+					return EmiUtil.getPreferredRecipe(ingredient, lastPlayerInventory, true);
+				};
+				if (craftInteraction(ingredient, supplier, stack, function)) {
+					return true;
+				}
 			}
 		}
 		if (recipeInteraction(context, function)) {

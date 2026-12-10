@@ -75,6 +75,25 @@ public class EmiRecipeFiller {
 		return false;
 	}
 
+	/**
+	 * Like {@link #isSupported(EmiRecipe)}, but only considers handlers for the screen that is
+	 * currently open. The fill button uses this so it is not drawn when the open screen cannot
+	 * perform the recipe, e.g. a GT machine recipe while an AE crafting terminal is open.
+	 */
+	public static boolean isSupportedOnCurrentScreen(EmiRecipe recipe) {
+		HandledScreen<?> hs = EmiApi.getHandledScreen();
+		if (hs == null) {
+			return isSupported(recipe);
+		}
+		for (EmiRecipeHandler<?> handler : getAllHandlers(hs)) {
+			if (handler.supportsRecipe(recipe)) {
+				return true;
+			}
+		}
+		EmiRecipeHandler<?> handler = extraHandlers.apply(hs.getScreenHandler(), recipe);
+		return handler != null && handler.supportsRecipe(recipe);
+	}
+
 	@SuppressWarnings("unchecked")
 	public static <T extends ScreenHandler> List<EmiRecipeHandler<T>> getAllHandlers(HandledScreen<T> screen) {
 		if (screen != null) {

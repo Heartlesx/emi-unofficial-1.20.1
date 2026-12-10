@@ -134,6 +134,22 @@ public class BoMScreen extends Screen {
 		EmiPersistentData.save();
 	}
 
+	private static long countNetwork(EmiPlayerInventory inventory, EmiIngredient ingredient) {
+		if (inventory == null) {
+			return 0;
+		}
+		long total = 0;
+		for (EmiStack owned : inventory.getNetworkStacks()) {
+			for (EmiStack variant : ingredient.getEmiStacks()) {
+				if (!variant.isEmpty() && owned.isEqual(variant)) {
+					total += owned.getAmount();
+					break;
+				}
+			}
+		}
+		return total;
+	}
+
 	public void recalculateTree() {
 		help = new Bounds(width - 18, height - 18, 16, 16);
 		goals.clear();
@@ -210,6 +226,7 @@ public class BoMScreen extends Screen {
 			int costX = 0;
 			for (FlatMaterialCost node : treeCosts) {
 				Cost cost = new Cost(node, costX, cy, false);
+				cost.networkAmount = countNetwork(playerInv, node.ingredient);
 				if (BoM.craftingMode) {
 					if (node instanceof ChanceMaterialCost cmc) {
 						if (!chanceProgressCosts.containsKey(node.ingredient)) {
@@ -630,7 +647,7 @@ public class BoMScreen extends Screen {
 			List<EmiStack> stacks = hover.stack.getEmiStacks();
 			if (stacks.size() > 1) {
 				for (EmiStack stack : stacks) {
-					if (inv.inventory.containsKey(stack)) {
+					if (inv.hasStack(stack)) {
 						consumer.accept(hover.stack, new EmiResolutionRecipe(hover.stack, stack));
 						return true;
 					}
@@ -882,6 +899,8 @@ public class BoMScreen extends Screen {
 		public FlatMaterialCost cost;
 		public int x, y;
 		public long alreadyDone = 0;
+		/** How much of this cost the open network could supply, shown only as a color hint. */
+		public long networkAmount = 0;
 		public boolean remainder;
 
 		public Cost(FlatMaterialCost cost, int x, int y, boolean remainder) {
@@ -909,7 +928,9 @@ public class BoMScreen extends Screen {
 				long amount = alreadyDone;
 				if (amount < adjusted) {
 					Text amountText = amount == 0 ? EmiPort.literal("0") : (EmiRenderHelper.getAmountText(cost.ingredient, amount));
-					MutableText text = EmiPort.append(EmiPort.literal("", Formatting.RED), amountText);
+					// Orange means the open network can cover the shortfall, red means nothing can.
+					Formatting color = networkAmount >= adjusted - amount ? Formatting.GOLD : Formatting.RED;
+					MutableText text = EmiPort.append(EmiPort.literal("", color), amountText);
 					text = EmiPort.append(text, EmiPort.literal("/"));
 					text = EmiPort.append(text, totalText);
 					return text;
@@ -978,6 +999,11 @@ public class BoMScreen extends Screen {
 						break;
 					}
 				}
+			}
+			long network = countNetwork(playerInv, material.ingredient);
+			if (network > 0) {
+				list.add(EmiTooltipComponents.of(EmiPort.translatable("tooltip.emi.bom.cost_network",
+					EmiRenderHelper.getAmountText(material.ingredient, network)).formatted(Formatting.GRAY)));
 			}
 			long excess = have - need;
 			if (excess <= 0) {
