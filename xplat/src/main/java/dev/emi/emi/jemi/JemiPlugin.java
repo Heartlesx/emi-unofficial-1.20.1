@@ -224,6 +224,13 @@ public class JemiPlugin implements IModPlugin, EmiPlugin {
 			try {
 				RecipeType type = c.getRecipeType();
 				Identifier id = type.getUid();
+				if (id.getPath().startsWith("tag_recipes/")) {
+					// JEI's tag information categories (block/item/fluid tags) lay out their slots
+					// through a scroll grid, which Jemi does not implement. Importing them piles every
+					// tag member onto the same slot and tanks the framerate. EMI has its own tag category.
+					EmiLog.info("[JEMI] Skipping recipe category " + id + " because tag information is handled natively");
+					continue;
+				}
 				List<EmiStack> catalysts = runtime.getRecipeManager().createRecipeCatalystLookup(type).includeHidden().get().map(JemiUtil::getStack).toList();
 				if (categoryMap.containsKey(type)) {
 					EmiRecipeCategory category = categoryMap.get(type);

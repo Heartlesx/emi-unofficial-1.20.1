@@ -26,6 +26,7 @@
 | 配方树 goal 字段兼容 | [goal 兼容](features/bom-goal-field-compat.md) | 打开配方树崩溃、日志出现 `NoSuchFieldError: goal` 时先看这里 |
 | AE2 合成计划/合成状态界面的 EMI 支持 | [AE2 合成界面](features/ae2-crafting-plan.md) | 确认界面是 `CraftConfirmScreen` 或 `CraftingStatusScreen`，看日志里是否有 AE2 集成不可用的警告 |
 | AE 终端网络库存提示 | [AE 终端网络库存](features/ae-terminal-network-stock.md) | 总耗材橙色=随身不够但网络可补，红色=网络也不够；待制作提示的绿色只代表随身材料够 |
+| 跳过 JEI 标签信息分类 | [JEI 标签分类](features/jei-tag-category-skip.md) | 按 U 出现「方块标签/物品标签」、标签页物品堆叠或掉帧时看这里；Chipped 配方缺失是已知限制 |
 | 构建、版本线与 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务、产物文件名和 `gradle.properties` 的 `mod_version` |
 
 ## 使用指南
@@ -55,6 +56,7 @@
 - AE2 终端网络库存提示（总耗材橙色=随身不够但网络可补、红色=都不够；待制作提示只按随身判断，缺口可由网络补足时显示橙色提示）已在 `Sky of Grind` 游戏内确认正常（2026-12-10）。
 - 填充按钮只在当前界面能执行的配方上显示（组装机等机器配方在合成终端里不再出现按钮）、侧栏待制作提示不再自动改填其它配方，已在 `Sky of Grind` 游戏内确认正常（2026-12-10）。
 - `:forge:remapJar` 构建通过（2026-12-10）。
+- 跳过 JEI 标签信息分类（方块/物品/流体标签不再导入 EMI，修复标签页物品堆叠与掉帧）已在 `Sky of Grind` 游戏内确认正常，`:forge:remapJar` 构建通过（2026-12-11）。
 - 单目标树沿用原有行为；旧 `emi.json` 的读取兼容以实际加载结果为准。
 - 当前 JAR 文件名为 `emi-unofficial-2.1.2-1.20.1-forge.jar`；内部模组版本文本为 `2.1.2+1.20.1+forge`，基于上游 EMI 1.1.24。
 - 仓库分支为 `main`，最新提交以 `git log` 为准。
