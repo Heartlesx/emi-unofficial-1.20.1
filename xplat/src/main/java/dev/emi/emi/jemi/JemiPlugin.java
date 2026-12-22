@@ -231,6 +231,12 @@ public class JemiPlugin implements IModPlugin, EmiPlugin {
 					EmiLog.info("[JEMI] Skipping recipe category " + id + " because tag information is handled natively");
 					continue;
 				}
+				if (id.getNamespace().equals("chipped")) {
+					// Chipped's categories place their slots with JEI's newer slot positioning and a scroll
+					// grid, neither of which Jemi implements, so every one of their recipes fails to import.
+					EmiLog.info("[JEMI] Skipping recipe category " + id + " because Jemi cannot lay out its recipes");
+					continue;
+				}
 				List<EmiStack> catalysts = runtime.getRecipeManager().createRecipeCatalystLookup(type).includeHidden().get().map(JemiUtil::getStack).toList();
 				if (categoryMap.containsKey(type)) {
 					EmiRecipeCategory category = categoryMap.get(type);

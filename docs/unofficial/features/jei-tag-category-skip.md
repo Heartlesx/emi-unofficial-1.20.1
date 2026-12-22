@@ -27,17 +27,13 @@
 
 ## 已知限制：Chipped 配方缺失
 
-JEI 15.75 的 `IRecipeSlotBuilder` 新增了 6 参 `setPosition`，`JemiRecipeSlotBuilder` 没有实现。Chipped 的 `ChippedRecipeCategory.setRecipe` 调用了该方法，因此其 512 个配方在 EMI 加载时抛 `AbstractMethodError` 被丢弃，EMI 里看不到 Chipped 分类。
-
-日志关键词：`Exception thrown adding adding JEI recipe`、`JemiRecipeSlotBuilder does not define`。
-
-只补这个 6 参方法还不能恢复 Chipped：它的输出槽位同样依赖 JEI 滚动网格（`addScrollGridWidget(outputs, 7, 5)`），Jemi 侧同样没有实现，恢复后输出仍会全部叠在左上角。要完整恢复需要给 Jemi 实现滚动网格排版、裁剪和滚轮分发。
+Chipped 的 JEI 分类同样依赖 JEI 新接口和滚动网格排版，Jemi 都实现不了，配方在 EMI 里全部导入失败。现在已改为直接跳过这些分类，详见 [跳过 Chipped 的 JEI 分类](jei-chipped-category-skip.md)。
 
 ## 排错
 
 1. 又出现「方块标签」「物品标签」或标签页掉帧：确认实例里装的 EMI JAR 包含本次改动，并检查 `JemiPlugin` 的 `tag_recipes/` 跳过逻辑。
 2. 需要方块标签浏览：可给 EMI 注册方块注册表适配器，让方块标签进入原生「标签」分类；代价是重载时要多解析约 800 个方块标签（含数千项的大标签），重载耗时和内存会上升，改前先实测。
-3. Chipped 缺失按上节处理，和标签分类跳过是两件事。
+3. Chipped 缺失见 [跳过 Chipped 的 JEI 分类](jei-chipped-category-skip.md)，和标签分类跳过是两件事。
 
 ## 验证记录
 

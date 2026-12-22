@@ -44,6 +44,9 @@ public class EmiSearch {
 			+ "|"
 			+ "\\&" // Literal AND symbol (currently ignored since queries AND by deafult, but parsed)
 		+ ")");
+	// jecharacters swaps these suffix arrays for its pinyin ones, which share a single mutable search
+	// state, so searches have to take turns querying them instead of running concurrently
+	private static final Object SEARCH_LOCK = new Object();
 	private static volatile SearchWorker currentWorker = null;
 	public static volatile Thread searchThread = null;
 	public static volatile List<? extends EmiIngredient> stacks = EmiStackList.stacks;
@@ -261,8 +264,14 @@ public class EmiSearch {
 		@Override
 		public void run() {
 			try {
-				CompiledQuery compiled = new CompiledQuery(query);
-				compiledQuery = compiled;
+				CompiledQuery compiled;
+				synchronized (SEARCH_LOCK) {
+					if (this != currentWorker) {
+						return;
+					}
+					compiled = new CompiledQuery(query);
+					compiledQuery = compiled;
+				}
 				if (compiled.isEmpty()) {
 					apply(this, source);
 					return;
