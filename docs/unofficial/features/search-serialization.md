@@ -35,4 +35,5 @@
 
 ## 验证记录
 
-- `:forge:remapJar` 构建通过（2026-12-22）。游戏内确认待补。
+- 已在 `Sky of Grind` 游戏内确认正常（2026-12-22）：打字搜索的速度与改动前一致，`Error when attempting to search` 由 2135 条降到 0。
+- `:forge:remapJar` 构建通过（2026-12-22）。

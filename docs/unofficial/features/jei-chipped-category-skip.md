@@ -33,4 +33,5 @@ Chipped 的 7 个 JEI 分类（`chipped:botanist_workbench`、`chipped:glassblow
 
 ## 验证记录
 
-- `:forge:remapJar` 构建通过（2026-12-22）。游戏内确认待补。
+- 已在 `Sky of Grind` 游戏内确认正常（2026-12-22）：`Exception thrown adding adding JEI recipe` 由 6536 条降到 0，7 个 Chipped 分类各跳过 1 次，JEI 里 Chipped 配方照常显示。
+- `:forge:remapJar` 构建通过（2026-12-22）。
