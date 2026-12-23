@@ -363,7 +363,7 @@ public class EmiRenderHelper {
 				HandledScreen hs = EmiApi.getHandledScreen();
 				EmiRecipeHandler handler = EmiRecipeFiller.getFirstValidHandler(recipe, hs);
 				if (handler != null) {
-					handler.render(recipe, new EmiCraftContext(hs, handler.getInventory(hs), EmiCraftContext.Type.FILL_BUTTON), widgets, context.raw());
+					handler.render(EmiRecipeFiller.forHandler(recipe), new EmiCraftContext(hs, handler.getInventory(hs), EmiCraftContext.Type.FILL_BUTTON), widgets, context.raw());
 				} else if (EmiScreenManager.lastPlayerInventory != null) {
 					StandardRecipeHandler.renderMissing(recipe, EmiScreenManager.lastPlayerInventory, widgets, context.raw());
 				}

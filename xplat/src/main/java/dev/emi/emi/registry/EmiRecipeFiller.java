@@ -9,15 +9,18 @@ import org.jetbrains.annotations.Nullable;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 
+import dev.emi.emi.EmiPort;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiPlayerInventory;
 import dev.emi.emi.api.recipe.EmiRecipe;
+import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.handler.EmiCraftContext;
 import dev.emi.emi.api.recipe.handler.EmiRecipeHandler;
 import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
 import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.api.widget.WidgetHolder;
 import dev.emi.emi.config.EmiConfig;
 import dev.emi.emi.platform.EmiBackpackReader;
 import dev.emi.emi.platform.EmiClient;
@@ -36,26 +39,54 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.fluid.Fluid;
 import net.minecraft.inventory.RecipeInputInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.recipe.Recipe;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.screen.slot.CraftingResultSlot;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.Identifier;
 
 public class EmiRecipeFiller {
 	public static Map<ScreenHandlerType<?>, List<EmiRecipeHandler<?>>> handlers = Maps.newHashMap();
 	public static BiFunction<ScreenHandler, EmiRecipe, EmiRecipeHandler<?>> extraHandlers = (h, r) -> null;
+	/**
+	 * Re-Avaritia registers its EMI recipe categories under different ids than its JEI categories
+	 * (e.g. avaritia:end_crafting_table in EMI vs avaritia:end_craft in JEI). PackagedAvaritia's
+	 * encoder handlers match recipes by the JEI ids, so they reject recipes from these EMI
+	 * categories. Alias the ids while talking to recipe handlers; the displayed categories keep
+	 * their original ids, names and icons.
+	 */
+	private static final Map<Identifier, Identifier> HANDLER_CATEGORY_ALIASES = Map.of(
+		EmiPort.id("avaritia", "end_crafting_table"), EmiPort.id("avaritia", "end_craft"),
+		EmiPort.id("avaritia", "nether_crafting_table"), EmiPort.id("avaritia", "nether_craft"),
+		EmiPort.id("avaritia", "sculk_crafting_table"), EmiPort.id("avaritia", "sculk_craft"),
+		EmiPort.id("avaritia", "extreme_crafting_table"), EmiPort.id("avaritia", "extreme_craft")
+	);
+	private static final Map<EmiRecipeCategory, EmiRecipeCategory> aliasedCategories = Maps.newHashMap();
 
 	public static void clear() {
 		handlers.clear();
 		extraHandlers = (h, r) -> null;
+		aliasedCategories.clear();
+	}
+
+	public static EmiRecipe forHandler(EmiRecipe recipe) {
+		Identifier alias = HANDLER_CATEGORY_ALIASES.get(recipe.getCategory().getId());
+		if (alias == null) {
+			return recipe;
+		}
+		EmiRecipeCategory category = aliasedCategories.computeIfAbsent(recipe.getCategory(),
+			c -> new EmiRecipeCategory(alias, c.icon, c.simplified, c.sorter));
+		return new HandlerRecipe(recipe, category);
 	}
 
 	public static boolean isSupported(EmiRecipe recipe) {
+		EmiRecipe handlerRecipe = forHandler(recipe);
 		for (List<EmiRecipeHandler<?>> list : handlers.values()) {
 			for (EmiRecipeHandler<?> handler : list) {
-				if (handler.supportsRecipe(recipe) && handler.alwaysDisplaySupport(recipe)) {
+				if (handler.supportsRecipe(handlerRecipe) && handler.alwaysDisplaySupport(handlerRecipe)) {
 					return true;
 				}
 			}
@@ -63,12 +94,12 @@ public class EmiRecipeFiller {
 		HandledScreen<?> hs = EmiApi.getHandledScreen();
 		if (hs != null) {
 			for (EmiRecipeHandler<?> handler : getAllHandlers(hs)) {
-				if (handler.supportsRecipe(recipe)) {
+				if (handler.supportsRecipe(handlerRecipe)) {
 					return true;
 				}
 			}
 			EmiRecipeHandler<?> handler = extraHandlers.apply(hs.getScreenHandler(), recipe);
-			if (handler != null && handler.supportsRecipe(recipe)) {
+			if (handler != null && handler.supportsRecipe(handlerRecipe)) {
 				return true;
 			}
 		}
@@ -85,13 +116,14 @@ public class EmiRecipeFiller {
 		if (hs == null) {
 			return isSupported(recipe);
 		}
+		EmiRecipe handlerRecipe = forHandler(recipe);
 		for (EmiRecipeHandler<?> handler : getAllHandlers(hs)) {
-			if (handler.supportsRecipe(recipe)) {
+			if (handler.supportsRecipe(handlerRecipe)) {
 				return true;
 			}
 		}
 		EmiRecipeHandler<?> handler = extraHandlers.apply(hs.getScreenHandler(), recipe);
-		return handler != null && handler.supportsRecipe(recipe);
+		return handler != null && handler.supportsRecipe(handlerRecipe);
 	}
 
 	@SuppressWarnings("unchecked")
@@ -121,9 +153,10 @@ public class EmiRecipeFiller {
 
 	@SuppressWarnings("unchecked")
 	public static <T extends ScreenHandler> @Nullable EmiRecipeHandler<T> getFirstValidHandler(EmiRecipe recipe, HandledScreen<T> screen) {
+		EmiRecipe handlerRecipe = forHandler(recipe);
 		EmiRecipeHandler<T> ret = null;
 		for (EmiRecipeHandler<T> handler : getAllHandlers(screen)) {
-			if (handler.supportsRecipe(recipe)) {
+			if (handler.supportsRecipe(handlerRecipe)) {
 				ret = handler;
 				break;
 			}
@@ -152,13 +185,14 @@ public class EmiRecipeFiller {
 
 	public static <T extends ScreenHandler> boolean performFill(EmiRecipe recipe, HandledScreen<T> screen,
 			EmiCraftContext.Type type, EmiCraftContext.Destination destination, int amount) {
+		EmiRecipe handlerRecipe = forHandler(recipe);
 		EmiRecipeHandler<T> handler = getFirstValidHandler(recipe, screen);
-		if (handler != null && handler.supportsRecipe(recipe)) {
+		if (handler != null && handler.supportsRecipe(handlerRecipe)) {
 			EmiPlayerInventory inv = handler.getInventory(screen);
 			EmiCraftContext<T> context = new EmiCraftContext<T>(screen, inv, type, destination, amount);
-			if (handler.canCraft(recipe, context)) {
+			if (handler.canCraft(handlerRecipe, context)) {
 				EmiSidebars.craft(recipe);
-				boolean crafted = handler.craft(recipe, context);
+				boolean crafted = handler.craft(handlerRecipe, context);
 				if (crafted) {
 					MinecraftClient.getInstance().setScreen(screen);
 				}
@@ -487,6 +521,71 @@ public class EmiRecipeFiller {
 
 		public boolean catalyst() {
 			return ingredient.getRemainder().isEqual(ingredient, COMPARISON);
+		}
+	}
+
+	private static class HandlerRecipe implements EmiRecipe {
+		private final EmiRecipe recipe;
+		private final EmiRecipeCategory category;
+
+		public HandlerRecipe(EmiRecipe recipe, EmiRecipeCategory category) {
+			this.recipe = recipe;
+			this.category = category;
+		}
+
+		@Override
+		public EmiRecipeCategory getCategory() {
+			return category;
+		}
+
+		@Override
+		public Identifier getId() {
+			return recipe.getId();
+		}
+
+		@Override
+		public List<EmiIngredient> getInputs() {
+			return recipe.getInputs();
+		}
+
+		@Override
+		public List<EmiIngredient> getCatalysts() {
+			return recipe.getCatalysts();
+		}
+
+		@Override
+		public List<EmiStack> getOutputs() {
+			return recipe.getOutputs();
+		}
+
+		@Override
+		public int getDisplayWidth() {
+			return recipe.getDisplayWidth();
+		}
+
+		@Override
+		public int getDisplayHeight() {
+			return recipe.getDisplayHeight();
+		}
+
+		@Override
+		public void addWidgets(WidgetHolder widgets) {
+			recipe.addWidgets(widgets);
+		}
+
+		@Override
+		public boolean supportsRecipeTree() {
+			return recipe.supportsRecipeTree();
+		}
+
+		@Override
+		public boolean hideCraftable() {
+			return recipe.hideCraftable();
+		}
+
+		@Override
+		public @Nullable Recipe<?> getBackingRecipe() {
+			return recipe.getBackingRecipe();
 		}
 	}
 }

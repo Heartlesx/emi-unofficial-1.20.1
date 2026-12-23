@@ -104,7 +104,8 @@ public class EmiUtil {
 			return getPreferredRecipe(EmiApi.getRecipeManager().getRecipesByOutput(stack).stream().filter(r -> {
 				@SuppressWarnings("rawtypes")
 				EmiRecipeHandler handler = EmiRecipeFiller.getFirstValidHandler(r, hs);
-				return handler != null && handler.supportsRecipe(r);
+				EmiRecipe handlerRecipe = EmiRecipeFiller.forHandler(r);
+				return handler != null && handler.supportsRecipe(handlerRecipe);
 			}).toList(), inventory, requireCraftable);
 		}
 		return null;
@@ -122,7 +123,7 @@ public class EmiUtil {
 			}
 			int weight = 0;
 			EmiRecipeHandler handler = EmiRecipeFiller.getFirstValidHandler(recipe, hs);
-			if (handler != null && handler.canCraft(recipe, context)) {
+			if (handler != null && handler.canCraft(EmiRecipeFiller.forHandler(recipe), context)) {
 				weight += 16;
 			} else if (requireCraftable) {
 				continue;

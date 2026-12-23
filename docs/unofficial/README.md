@@ -29,6 +29,7 @@
 | 跳过 JEI 标签信息分类 | [JEI 标签分类](features/jei-tag-category-skip.md) | 按 U 出现「方块标签/物品标签」、标签页物品堆叠或掉帧时看这里 |
 | 跳过 Chipped 的 JEI 分类 | [Chipped 分类](features/jei-chipped-category-skip.md) | 日志刷 `Exception thrown adding adding JEI recipe`、EMI 里 Chipped 分类是空页面时看这里 |
 | 搜索改为串行 | [搜索串行](features/search-serialization.md) | 搜索时日志刷 `Error when attempting to search`、搜索结果不刷新时看这里 |
+| 封包编码器填不了终焉等工作台配方 | [分类 id 别名](features/avaritia-category-id-alias.md) | 封包配方编码器选终焉/终末/炼狱/幽匿后填充按钮是灰的时看这里 |
 | 构建、版本线与 JAR 命名 | [构建说明](build-and-release.md) | 检查 JDK 17、Gradle 任务、产物文件名和 `gradle.properties` 的 `mod_version` |
 
 ## 使用指南
@@ -60,6 +61,7 @@
 - `:forge:remapJar` 构建通过（2026-12-10）。
 - 跳过 JEI 标签信息分类（方块/物品/流体标签不再导入 EMI，修复标签页物品堆叠与掉帧）已在 `Sky of Grind` 游戏内确认正常，`:forge:remapJar` 构建通过（2026-12-11）。
 - 搜索改为串行、跳过 Chipped 的 JEI 分类已在 `Sky of Grind` 游戏内确认正常（搜索速度与改动前一致，两类报错在日志里归零），`:forge:remapJar` 构建通过（2026-12-22）。
+- 封包配方编码器填不了终焉等工作台配方的问题已修复（Re-Avaritia 的 EMI 分类 id 与 PackagedAvaritia 只认的 JEI 分类 id 不一致），已在 `Sky of Grind` 游戏内确认正常，`:forge:remapJar` 构建通过（2026-12-23）。
 - 单目标树沿用原有行为；旧 `emi.json` 的读取兼容以实际加载结果为准。
 - 当前 JAR 文件名为 `emi-unofficial-2.1.2-1.20.1-forge.jar`；内部模组版本文本为 `2.1.2+1.20.1+forge`，基于上游 EMI 1.1.24。
 - 仓库分支为 `main`，最新提交以 `git log` 为准。

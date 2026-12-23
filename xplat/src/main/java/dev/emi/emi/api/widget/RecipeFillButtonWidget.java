@@ -28,17 +28,18 @@ public class RecipeFillButtonWidget extends RecipeButtonWidget {
 		super(x, y, 24, 0, recipe);
 		HandledScreen hs = EmiApi.getHandledScreen();
 		EmiRecipeHandler handler = EmiRecipeFiller.getFirstValidHandler(recipe, hs);
+		EmiRecipe handlerRecipe = EmiRecipeFiller.forHandler(recipe);
 		tooltip = List.of(TooltipComponent.of(EmiPort.ordered(EmiPort.translatable("emi.inapplicable"))));
 		if (handler == null) {
 			canFill = false;
 		} else {
 			try {
 				EmiPlayerInventory inv = handler.getInventory(hs);
-				boolean applicable = handler.supportsRecipe(recipe);
+				boolean applicable = handler.supportsRecipe(handlerRecipe);
 				EmiCraftContext context = new EmiCraftContext<>(hs, inv, EmiCraftContext.Type.FILL_BUTTON);
-				canFill = applicable && handler.canCraft(recipe, context);
+				canFill = applicable && handler.canCraft(handlerRecipe, context);
 				if (applicable) {
-					tooltip = handler.getTooltip(recipe, context);
+					tooltip = handler.getTooltip(handlerRecipe, context);
 				}
 			} catch (Exception e) {
 				canFill = false;

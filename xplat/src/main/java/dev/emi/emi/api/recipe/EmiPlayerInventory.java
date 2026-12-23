@@ -143,10 +143,11 @@ public class EmiPlayerInventory {
 			// the recipe tree instead.
 			EmiCraftContext context = new EmiCraftContext(screen, carriedOnly(), EmiCraftContext.Type.CRAFTABLE);
 			return r -> {
+				EmiRecipe handlerRecipe = EmiRecipeFiller.forHandler(r);
 				for (int i = 0; i < handlers.size(); i++) {
 					EmiRecipeHandler handler = handlers.get(i);
-					if (handler.supportsRecipe(r)) {
-						return handler.canCraft(r, context);
+					if (handler.supportsRecipe(handlerRecipe)) {
+						return handler.canCraft(handlerRecipe, context);
 					}
 				}
 				return false;
